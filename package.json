@@ -24,6 +24,11 @@
     "bloom-filter"
   ],
   "exports": {
+    "./ringbuffer": {
+      "types": "./types/ringbuffer.d.ts",
+      "import": "./lib/ringbuffer.mjs",
+      "require": "./lib/ringbuffer.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -38,6 +43,7 @@
   },
   "scripts": {
     "test": "node --test \"test/*.test.{js,mjs}\"",
+    "test:types": "tsc -p test/types",
     "bench": "node benchmark/run.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
@@ -45,7 +51,9 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^5.10.0",
+    "@types/node": "^24.19.1",
     "eslint": "^10.12.0",
-    "globals": "^17.13.0"
+    "globals": "^17.13.0",
+    "typescript": "^7.0.2"
   }
 }
