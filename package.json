@@ -74,6 +74,11 @@
       "import": "./lib/pool.mjs",
       "require": "./lib/pool.js"
     },
+    "./multimap": {
+      "types": "./types/multimap.d.ts",
+      "import": "./lib/multimap.mjs",
+      "require": "./lib/multimap.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

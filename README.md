@@ -20,18 +20,19 @@ Node.js 24.6.0 or later is required.
 Each data structure family is its own module, loaded from a subpath of the
 package:
 
-| Module                           | Data structures                         |
-| -------------------------------- | --------------------------------------- |
-| `@nodejs/containers/ringbuffer`  | Double-ended queues and bounded windows |
-| `@nodejs/containers/cache`       | LRU and SIEVE caches                    |
-| `@nodejs/containers/range`       | Fenwick, segment and interval trees     |
-| `@nodejs/containers/heap`        | Priority queues                         |
-| `@nodejs/containers/disjointset` | Disjoint sets (union-find)              |
-| `@nodejs/containers/channel`     | Asynchronous channels                   |
-| `@nodejs/containers/persistent`  | Persistent (immutable) maps and sets    |
-| `@nodejs/containers/sortedmap`   | Sorted maps and sets                    |
-| `@nodejs/containers/linkedlist`  | Doubly linked lists                     |
-| `@nodejs/containers/pool`        | Object pools                            |
+| Module                           | Data structures                            |
+| -------------------------------- | ------------------------------------------ |
+| `@nodejs/containers/ringbuffer`  | Double-ended queues and bounded windows    |
+| `@nodejs/containers/cache`       | LRU and SIEVE caches                       |
+| `@nodejs/containers/range`       | Fenwick, segment and interval trees        |
+| `@nodejs/containers/heap`        | Priority queues                            |
+| `@nodejs/containers/disjointset` | Disjoint sets (union-find)                 |
+| `@nodejs/containers/channel`     | Asynchronous channels                      |
+| `@nodejs/containers/persistent`  | Persistent (immutable) maps and sets       |
+| `@nodejs/containers/sortedmap`   | Sorted maps and sets                       |
+| `@nodejs/containers/linkedlist`  | Doubly linked lists                        |
+| `@nodejs/containers/pool`        | Object pools                               |
+| `@nodejs/containers/multimap`    | Multimaps, bidirectional maps and counters |
 
 ```cjs
 const { RingBuffer } = require('@nodejs/containers/ringbuffer');
