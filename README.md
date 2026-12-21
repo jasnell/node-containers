@@ -28,6 +28,7 @@ package:
 | `@nodejs/containers/heap`        | Priority queues                         |
 | `@nodejs/containers/disjointset` | Disjoint sets (union-find)              |
 | `@nodejs/containers/channel`     | Asynchronous channels                   |
+| `@nodejs/containers/persistent`  | Persistent (immutable) maps and sets    |
 
 ```cjs
 const { RingBuffer } = require('@nodejs/containers/ringbuffer');
