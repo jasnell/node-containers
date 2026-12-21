@@ -17,6 +17,7 @@ module, loaded from its own subpath, and documented in its own section.
 | `@nodejs/containers/linkedlist`  | Doubly linked lists                        |
 | `@nodejs/containers/pool`        | Object pools                               |
 | `@nodejs/containers/multimap`    | Multimaps, bidirectional maps and counters |
+| `@nodejs/containers/bitset`      | Sets of small integers                     |
 
 The modules follow these conventions:
 
@@ -3225,6 +3226,240 @@ The sum of the counts of all keys.
 
 * Returns: {Iterator} The counts.
 
+## Bit sets
+
+The `@nodejs/containers/bitset` module provides a set of non-negative integers
+stored as bits. Adding, removing and looking up an integer take constant
+time, and the set operations, such as [`bitSet.union()`][], combine 32
+integers at a time. A bit set takes one bit for each integer up to the
+largest one it holds, so it uses much less memory than a {Set} of numbers
+when the integers are dense: flags indexed by an ID, free slots in a table,
+or IPv4 addresses.
+
+```mjs
+import { BitSet } from '@nodejs/containers/bitset';
+
+const online = new BitSet();
+online.add(3).add(17).add(42);
+const admins = BitSet.from([17, 99]);
+console.log(online.has(17)); // true
+console.log([...online.intersection(admins)]); // [ 17 ]
+console.log(online.nextSetBit(4)); // 17
+```
+
+```cjs
+const { BitSet } = require('@nodejs/containers/bitset');
+
+const online = new BitSet();
+online.add(3).add(17).add(42);
+const admins = BitSet.from([17, 99]);
+console.log(online.has(17)); // true
+console.log([...online.intersection(admins)]); // [ 17 ]
+console.log(online.nextSetBit(4)); // 17
+```
+
+### Class: `BitSet`
+
+A set of integers from `0` to `2 ** 32 - 1`, stored in an {Int32Array} that
+grows as needed. It has the methods of {Set}, apart from the set operations
+taking only another `BitSet`.
+
+Members are visited in ascending order. Iterators are live: a member that
+is added after the iterator's position before the iterator reaches it is
+visited, and a member that is deleted before the iterator reaches it is not.
+Unlike a {Set} iterator, which visits items in insertion order, a `BitSet`
+iterator does not visit a member that is added behind its position.
+
+#### `new BitSet([capacity])`
+
+* `capacity` {integer} The number of integers, from `0`, that the set can
+  hold before it needs to grow, from `0` to `2 ** 32`. **Default:** `0`.
+
+#### Static method: `BitSet.from(iterable)`
+
+* `iterable` {Iterable} Integers from `0` to `2 ** 32 - 1`.
+* Returns: {BitSet}
+
+Creates a bit set and adds each integer of `iterable` to it.
+
+#### `bitSet.add(index)`
+
+* `index` {integer} An integer from `0` to `2 ** 32 - 1`.
+* Returns: {BitSet} The bit set.
+
+Adds `index` to the set. Throws [`ERR_OUT_OF_RANGE`][] for a number that is
+not an integer in range, and [`ERR_INVALID_ARG_TYPE`][] for a value that is
+not a number.
+
+#### `bitSet.addRange(start, end)`
+
+* `start` {integer} From `0` to `2 ** 32`.
+* `end` {integer} From `start` to `2 ** 32`.
+* Returns: {BitSet} The bit set.
+
+Adds the integers from `start` up to, but not including, `end`.
+
+#### `bitSet.clear()`
+
+Removes all members.
+
+#### `bitSet.delete(index)`
+
+* `index` {integer}
+* Returns: {boolean} `true` if `index` was in the set.
+
+Removes `index` from the set. Returns `false` for a value that cannot be a
+member.
+
+#### `bitSet.deleteRange(start, end)`
+
+* `start` {integer} From `0` to `2 ** 32`.
+* `end` {integer} From `start` to `2 ** 32`.
+* Returns: {BitSet} The bit set.
+
+Removes the integers from `start` up to, but not including, `end`.
+
+#### `bitSet.difference(other)`
+
+* `other` {BitSet}
+* Returns: {BitSet} A new set with the members of this set that are not in
+  `other`.
+
+#### `bitSet.differenceWith(other)`
+
+* `other` {BitSet}
+* Returns: {BitSet} This set.
+
+Removes the members of `other` from this set.
+
+#### `bitSet.entries()`
+
+* Returns: {Iterator} `[member, member]` pairs, in ascending order, as
+  [`set.entries()`][] does.
+
+#### `bitSet.forEach(callback[, thisArg])`
+
+* `callback` {Function}
+  * `value` {integer}
+  * `key` {integer} The same as `value`.
+  * `bitSet` {BitSet}
+* `thisArg` {any}
+
+Calls `callback` for each member, in ascending order.
+
+#### `bitSet.has(index)`
+
+* `index` {integer}
+* Returns: {boolean}
+
+Returns `false` for a value that cannot be a member.
+
+#### `bitSet.intersection(other)`
+
+* `other` {BitSet}
+* Returns: {BitSet} A new set with the members that are in both sets.
+
+#### `bitSet.intersectionWith(other)`
+
+* `other` {BitSet}
+* Returns: {BitSet} This set.
+
+Removes the members that are not in `other` from this set.
+
+#### `bitSet.isDisjointFrom(other)`
+
+* `other` {BitSet}
+* Returns: {boolean} `true` if the sets have no members in common.
+
+#### `bitSet.isSubsetOf(other)`
+
+* `other` {BitSet}
+* Returns: {boolean} `true` if every member of this set is in `other`.
+
+#### `bitSet.isSupersetOf(other)`
+
+* `other` {BitSet}
+* Returns: {boolean} `true` if every member of `other` is in this set.
+
+#### `bitSet.keys()`
+
+* Returns: {Iterator} The members, in ascending order.
+
+`bitSet.keys` is the same function as [`bitSet.values()`][], as for {Set}.
+
+#### `bitSet.nextClearBit(from)`
+
+* `from` {integer} An integer that is `0` or greater.
+* Returns: {integer} The smallest integer that is greater than or equal to
+  `from` and is not in the set, or `-1` if there is none up to
+  `2 ** 32 - 1`.
+
+#### `bitSet.nextSetBit(from)`
+
+* `from` {integer} An integer that is `0` or greater.
+* Returns: {integer} The smallest member that is greater than or equal to
+  `from`, or `-1` if there is none.
+
+Iterate over the members without allocating with:
+
+```js
+for (let i = set.nextSetBit(0); i !== -1; i = set.nextSetBit(i + 1)) {
+  // ...
+}
+```
+
+#### `bitSet.previousSetBit(from)`
+
+* `from` {integer} An integer that is `-1` or greater.
+* Returns: {integer} The largest member that is less than or equal to
+  `from`, or `-1` if there is none.
+
+#### `bitSet.size`
+
+* Type: {integer}
+
+The number of members. Reading it takes constant time.
+
+#### `bitSet.symmetricDifference(other)`
+
+* `other` {BitSet}
+* Returns: {BitSet} A new set with the members that are in exactly one of
+  the sets.
+
+#### `bitSet.symmetricDifferenceWith(other)`
+
+* `other` {BitSet}
+* Returns: {BitSet} This set.
+
+Removes the members of `other` that are in this set, and adds the ones that
+are not.
+
+#### `bitSet.toggle(index)`
+
+* `index` {integer} An integer from `0` to `2 ** 32 - 1`.
+* Returns: {boolean} `true` if `index` is in the set afterwards.
+
+Adds `index` if it is not in the set, and removes it if it is. Throws as
+[`bitSet.add()`][] does.
+
+#### `bitSet.union(other)`
+
+* `other` {BitSet}
+* Returns: {BitSet} A new set with the members of either set.
+
+#### `bitSet.unionWith(other)`
+
+* `other` {BitSet}
+* Returns: {BitSet} This set.
+
+Adds the members of `other` to this set.
+
+#### `bitSet.values()`
+
+* Returns: {Iterator} The members, in ascending order.
+
+`bitSet[Symbol.iterator]()` is the same function.
+
 [SIEVE]: https://www.usenix.org/conference/nsdi24/presentation/zhang-yazhuo
 [SameValueZero]: https://tc39.es/ecma262/#sec-samevaluezero
 [Sorted map ordering]: #sorted-map-ordering
@@ -3258,6 +3493,9 @@ The sum of the counts of all keys.
 [`SlidingWindow`]: #class-slidingwindow
 [`SortedMap`]: #class-sortedmap
 [`Symbol.for()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol/for
+[`bitSet.add()`]: #bitsetaddindex
+[`bitSet.union()`]: #bitsetunionother
+[`bitSet.values()`]: #bitsetvalues
 [`fenwickTree.lowerBound()`]: #fenwicktreelowerboundtarget
 [`intervalTree.overlapping()`]: #intervaltreeoverlappinglow-high
 [`linkedList.has()`]: #linkedlisthashandle
@@ -3276,5 +3514,6 @@ The sum of the counts of all keys.
 [`objectPool.acquireDisposable()`]: #objectpoolacquiredisposable
 [`objectPool.release()`]: #objectpoolreleaseobject
 [`persistentMap.asMutable()`]: #persistentmapasmutable
+[`set.entries()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/entries
 [`sortedMap.keysBetween()`]: #sortedmapkeysbetweenlow-high-options
 [`sortedSet.values()`]: #sortedsetvalues
