@@ -20,7 +20,18 @@ Node.js 24.6.0 or later is required.
 Each data structure family is its own module, loaded from a subpath of the
 package:
 
-No modules yet.
+| Module                          | Data structures                         |
+| ------------------------------- | --------------------------------------- |
+| `@nodejs/containers/ringbuffer` | Double-ended queues and bounded windows |
+
+```cjs
+const { RingBuffer } = require('@nodejs/containers/ringbuffer');
+
+const queue = new RingBuffer();
+queue.push(1);
+queue.push(2);
+console.log(queue.shift()); // 1
+```
 
 The modules share a set of conventions:
 
