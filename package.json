@@ -54,6 +54,11 @@
       "import": "./lib/channel.mjs",
       "require": "./lib/channel.js"
     },
+    "./persistent": {
+      "types": "./types/persistent.d.ts",
+      "import": "./lib/persistent.mjs",
+      "require": "./lib/persistent.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
