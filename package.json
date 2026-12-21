@@ -84,6 +84,11 @@
       "import": "./lib/bitset.mjs",
       "require": "./lib/bitset.js"
     },
+    "./filter": {
+      "types": "./types/filter.d.ts",
+      "import": "./lib/filter.mjs",
+      "require": "./lib/filter.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
