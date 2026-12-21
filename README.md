@@ -23,6 +23,7 @@ package:
 | Module                          | Data structures                         |
 | ------------------------------- | --------------------------------------- |
 | `@nodejs/structures/ringbuffer` | Double-ended queues and bounded windows |
+| `@nodejs/structures/cache`      | LRU and SIEVE caches                    |
 
 ```cjs
 const { RingBuffer } = require('@nodejs/structures/ringbuffer');
@@ -31,6 +32,16 @@ const queue = new RingBuffer();
 queue.push(1);
 queue.push(2);
 console.log(queue.shift()); // 1
+```
+
+```mjs
+import { LRUCache } from '@nodejs/structures/cache';
+
+const cache = new LRUCache({ capacity: 2 });
+cache.set('a', 1);
+cache.set('b', 2);
+cache.set('c', 3);
+console.log(cache.has('a')); // false
 ```
 
 The modules share a set of conventions:

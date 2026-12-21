@@ -1,0 +1,54 @@
+import { LRUCache, SieveCache } from '@nodejs/structures/cache';
+import type { CacheEvictionReason, CacheOptions } from '@nodejs/structures/cache';
+
+const cache = new LRUCache<string, number>({ capacity: 2 });
+cache.set('a', 1).set('b', 2);
+const a: number | undefined = cache.get('a');
+const p: number | undefined = cache.peek('b');
+cache.set('c', 3, { ttl: 1000 });
+const has: boolean = cache.has('b');
+const deleted: boolean = cache.delete('c');
+const pruned: number = cache.prune();
+const size: number = cache.size;
+const capacity: number = cache.capacity;
+const tag: string = cache[Symbol.toStringTag];
+void [a, p, has, deleted, pruned, size, capacity, tag];
+
+for (const [k, v] of cache) void [k.toUpperCase(), v.toFixed()];
+for (const k of cache.keys()) k.toUpperCase();
+for (const v of cache.values()) v.toFixed();
+const entries: [string, number][] = [...cache.entries()];
+void entries;
+cache.forEach(function(this: Map<string, number>, value, key, c) {
+  const cc: LRUCache<string, number> = c;
+  this.set(key, value);
+  void cc;
+}, new Map());
+cache.clear();
+
+const reasons: CacheEvictionReason[] = [];
+const options: CacheOptions<string, { user: string }> = {
+  capacity: 10_000,
+  ttl: 60_000,
+  onEvict(session, id, reason) {
+    session.user.toUpperCase();
+    id.toUpperCase();
+    reasons.push(reason);
+  },
+};
+const sessions = new SieveCache(options);
+sessions.set('id1', { user: 'alice' });
+sessions.set('id2', { user: 'bob' }, { ttl: 5_000 });
+const user: string | undefined = sessions.get('id1')?.user;
+sessions.forEach((v, k, c) => { const cc: SieveCache<string, { user: string }> = c; void [v.user, k, cc]; });
+void user;
+
+// @ts-expect-error: capacity is required
+new LRUCache({});
+// @ts-expect-error: wrong value type
+cache.set('d', 'four');
+// @ts-expect-error: unknown eviction reason
+const bad: CacheEvictionReason = 'evicted';
+// @ts-expect-error: ttl must be a number
+cache.set('e', 5, { ttl: '5s' });
+void bad;

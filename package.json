@@ -29,6 +29,11 @@
       "import": "./lib/ringbuffer.mjs",
       "require": "./lib/ringbuffer.js"
     },
+    "./cache": {
+      "types": "./types/cache.d.ts",
+      "import": "./lib/cache.mjs",
+      "require": "./lib/cache.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
