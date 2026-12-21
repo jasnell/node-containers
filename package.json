@@ -94,6 +94,11 @@
       "import": "./lib/sketch.mjs",
       "require": "./lib/sketch.js"
     },
+    "./trie": {
+      "types": "./types/trie.d.ts",
+      "import": "./lib/trie.mjs",
+      "require": "./lib/trie.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

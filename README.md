@@ -36,6 +36,7 @@ package:
 | `@nodejs/containers/bitset`      | Sets of small integers                     |
 | `@nodejs/containers/filter`      | Bloom and binary fuse filters              |
 | `@nodejs/containers/sketch`      | HyperLogLog and Count-Min sketches         |
+| `@nodejs/containers/trie`        | Prefix trees and pattern matching          |
 
 ```cjs
 const { RingBuffer } = require('@nodejs/containers/ringbuffer');
