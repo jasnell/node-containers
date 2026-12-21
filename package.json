@@ -49,6 +49,11 @@
       "import": "./lib/disjointset.mjs",
       "require": "./lib/disjointset.js"
     },
+    "./channel": {
+      "types": "./types/channel.d.ts",
+      "import": "./lib/channel.mjs",
+      "require": "./lib/channel.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

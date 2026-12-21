@@ -27,6 +27,7 @@ package:
 | `@nodejs/containers/range`       | Fenwick, segment and interval trees     |
 | `@nodejs/containers/heap`        | Priority queues                         |
 | `@nodejs/containers/disjointset` | Disjoint sets (union-find)              |
+| `@nodejs/containers/channel`     | Asynchronous channels                   |
 
 ```cjs
 const { RingBuffer } = require('@nodejs/containers/ringbuffer');
