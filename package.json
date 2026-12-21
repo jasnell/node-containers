@@ -89,6 +89,11 @@
       "import": "./lib/filter.mjs",
       "require": "./lib/filter.js"
     },
+    "./sketch": {
+      "types": "./types/sketch.d.ts",
+      "import": "./lib/sketch.mjs",
+      "require": "./lib/sketch.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

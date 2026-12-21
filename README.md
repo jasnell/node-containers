@@ -35,6 +35,7 @@ package:
 | `@nodejs/structures/multimap`    | Multimaps, bidirectional maps and counters |
 | `@nodejs/structures/bitset`      | Sets of small integers                     |
 | `@nodejs/structures/filter`      | Bloom and binary fuse filters              |
+| `@nodejs/structures/sketch`      | HyperLogLog and Count-Min sketches         |
 
 ```cjs
 const { RingBuffer } = require('@nodejs/structures/ringbuffer');
