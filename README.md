@@ -20,12 +20,13 @@ Node.js 24.6.0 or later is required.
 Each data structure family is its own module, loaded from a subpath of the
 package:
 
-| Module                          | Data structures                         |
-| ------------------------------- | --------------------------------------- |
-| `@nodejs/containers/ringbuffer` | Double-ended queues and bounded windows |
-| `@nodejs/containers/cache`      | LRU and SIEVE caches                    |
-| `@nodejs/containers/range`      | Fenwick, segment and interval trees     |
-| `@nodejs/containers/heap`       | Priority queues                         |
+| Module                           | Data structures                         |
+| -------------------------------- | --------------------------------------- |
+| `@nodejs/containers/ringbuffer`  | Double-ended queues and bounded windows |
+| `@nodejs/containers/cache`       | LRU and SIEVE caches                    |
+| `@nodejs/containers/range`       | Fenwick, segment and interval trees     |
+| `@nodejs/containers/heap`        | Priority queues                         |
+| `@nodejs/containers/disjointset` | Disjoint sets (union-find)              |
 
 ```cjs
 const { RingBuffer } = require('@nodejs/containers/ringbuffer');
