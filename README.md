@@ -33,6 +33,7 @@ package:
 | `@nodejs/structures/linkedlist`  | Doubly linked lists                        |
 | `@nodejs/structures/pool`        | Object pools                               |
 | `@nodejs/structures/multimap`    | Multimaps, bidirectional maps and counters |
+| `@nodejs/structures/bitset`      | Sets of small integers                     |
 
 ```cjs
 const { RingBuffer } = require('@nodejs/structures/ringbuffer');

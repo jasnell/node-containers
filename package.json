@@ -79,6 +79,11 @@
       "import": "./lib/multimap.mjs",
       "require": "./lib/multimap.js"
     },
+    "./bitset": {
+      "types": "./types/bitset.d.ts",
+      "import": "./lib/bitset.mjs",
+      "require": "./lib/bitset.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
