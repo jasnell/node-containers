@@ -1,0 +1,196 @@
+/**
+ * Sketches: fixed-size summaries of a stream of keys. A HyperLogLog
+ * estimates how many distinct keys there are, and a Count-Min sketch
+ * estimates how often each key occurs.
+ * @module @nodejs/containers/sketch
+ */
+
+/**
+ * A key of a sketch, hashed as by `@nodejs/containers/filter`. Numbers are
+ * compared with SameValueZero, and keys of different types are different
+ * keys.
+ */
+export type SketchKey = string | number | bigint | ArrayBufferView;
+
+/** How `countMinSketch.add()` updates the counters. */
+export type CountMinSketchUpdate = 'standard' | 'conservative';
+
+interface CountMinSketchCommonOptions {
+  /**
+   * With `'standard'`, `add()` adds the count to the key's counter in each
+   * row. With `'conservative'`, it raises each of them only as far as the
+   * key's new estimate, which makes estimates more accurate.
+   * @default 'standard'
+   */
+  update?: CountMinSketchUpdate;
+  /**
+   * A seed for the hash functions, from `0` to `2 ** 32 - 1`.
+   * @default 0
+   */
+  seed?: number;
+}
+
+/**
+ * Sizes a {@link CountMinSketch} from error bounds. At least one of
+ * `epsilon` and `delta` must be given.
+ */
+export type CountMinSketchErrorOptions = CountMinSketchCommonOptions & {
+  width?: undefined;
+  depth?: undefined;
+} & ({
+  /**
+   * The error bound, as a fraction of the total count, greater than `0` and
+   * less than `1`.
+   * @default 0.001
+   */
+  epsilon: number;
+  /**
+   * The probability that an estimate exceeds the error bound, greater than
+   * `0` and less than `1`.
+   * @default 0.01
+   */
+  delta?: number;
+} | {
+  /**
+   * The error bound, as a fraction of the total count, greater than `0` and
+   * less than `1`.
+   * @default 0.001
+   */
+  epsilon?: number;
+  /**
+   * The probability that an estimate exceeds the error bound, greater than
+   * `0` and less than `1`.
+   * @default 0.01
+   */
+  delta: number;
+});
+
+/** Sizes a {@link CountMinSketch} explicitly. */
+export interface CountMinSketchSizeOptions extends CountMinSketchCommonOptions {
+  /** The number of counters in each row. */
+  width: number;
+  /**
+   * The number of rows, from `1` to `32`.
+   * @default 4
+   */
+  depth?: number;
+  epsilon?: undefined;
+  delta?: undefined;
+}
+
+/**
+ * Options for `new CountMinSketch()`: either `epsilon` and `delta`, or
+ * `width` and `depth`.
+ */
+export type CountMinSketchOptions =
+  CountMinSketchErrorOptions | CountMinSketchSizeOptions;
+
+/** Options for `new HyperLogLog()`. */
+export interface HyperLogLogOptions {
+  /**
+   * The sketch has `2 ** precision` registers. From `4` to `18`.
+   * @default 14
+   */
+  precision?: number;
+  /**
+   * A seed for the hash function, from `0` to `2 ** 32 - 1`.
+   * @default 0
+   */
+  seed?: number;
+}
+
+/**
+ * A Count-Min sketch: a table of `depth` rows of `width` counters. An
+ * estimate is never less than the true count, and with probability
+ * 1 - `delta` it is at most `epsilon` × `total` more.
+ */
+export class CountMinSketch {
+  constructor(options: CountMinSketchOptions);
+
+  /**
+   * Creates a sketch from the result of `toUint8Array()`. Throws
+   * `ERR_INVALID_ARG_VALUE` if `bytes` is not a serialized `CountMinSketch`.
+   */
+  static fromUint8Array(bytes: Uint8Array): CountMinSketch;
+
+  /** The number of rows. */
+  readonly depth: number;
+  /** The seed of the hash functions. */
+  readonly seed: number;
+  /** The sum of all counts that have been added. */
+  readonly total: number;
+  /** How `add()` updates the counters. */
+  readonly update: CountMinSketchUpdate;
+  /** The number of counters in each row. */
+  readonly width: number;
+
+  /**
+   * Adds `count` to the count of `key`, and returns the new estimate for
+   * `key`.
+   * @param count A finite number that is `0` or greater. Default: `1`.
+   */
+  add(key: SketchKey, count?: number): number;
+
+  /** Resets all counts and `total` to `0`. */
+  clear(): void;
+
+  /** Returns the estimated count of `key`, never less than its true count. */
+  estimate(key: SketchKey): number;
+
+  /**
+   * Adds the counts of `other`, which must have the same `width`, `depth`
+   * and `seed`, and returns the sketch.
+   */
+  merge(other: CountMinSketch): this;
+
+  /** Returns a serialized copy of the sketch. */
+  toUint8Array(): Uint8Array;
+
+  readonly [Symbol.toStringTag]: 'CountMinSketch';
+}
+
+/**
+ * A HyperLogLog sketch with `2 ** precision` one-byte registers, which
+ * estimates the number of distinct keys with a relative standard error of
+ * about 1.04 / √(`2 ** precision`).
+ */
+export class HyperLogLog {
+  constructor(options?: HyperLogLogOptions);
+
+  /**
+   * Creates a sketch from the result of `toUint8Array()`. Throws
+   * `ERR_INVALID_ARG_VALUE` if `bytes` is not a serialized `HyperLogLog`.
+   */
+  static fromUint8Array(bytes: Uint8Array): HyperLogLog;
+
+  /** The base-2 logarithm of the number of registers. */
+  readonly precision: number;
+  /** The seed of the hash function. */
+  readonly seed: number;
+
+  /** Adds `key`, and returns the sketch. */
+  add(key: SketchKey): this;
+
+  /** Removes all keys. */
+  clear(): void;
+
+  /**
+   * Returns the estimated number of distinct keys that have been added.
+   * Takes time proportional to `2 ** precision`.
+   */
+  count(): number;
+
+  /**
+   * Adds the keys of `other`, which must have the same `precision` and
+   * `seed`, and returns the sketch.
+   */
+  merge(other: HyperLogLog): this;
+
+  /** Returns a serialized copy of the sketch. */
+  toUint8Array(): Uint8Array;
+
+  readonly [Symbol.toStringTag]: 'HyperLogLog';
+}
+
+// Only the declarations marked `export` above are exports of the module.
+export {};

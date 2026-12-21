@@ -35,6 +35,7 @@ package:
 | `@nodejs/containers/multimap`    | Multimaps, bidirectional maps and counters |
 | `@nodejs/containers/bitset`      | Sets of small integers                     |
 | `@nodejs/containers/filter`      | Bloom and binary fuse filters              |
+| `@nodejs/containers/sketch`      | HyperLogLog and Count-Min sketches         |
 
 ```cjs
 const { RingBuffer } = require('@nodejs/containers/ringbuffer');
