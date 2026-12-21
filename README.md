@@ -29,6 +29,7 @@ package:
 | `@nodejs/structures/disjointset` | Disjoint sets (union-find)              |
 | `@nodejs/structures/channel`     | Asynchronous channels                   |
 | `@nodejs/structures/persistent`  | Persistent (immutable) maps and sets    |
+| `@nodejs/structures/sortedmap`   | Sorted maps and sets                    |
 
 ```cjs
 const { RingBuffer } = require('@nodejs/structures/ringbuffer');
