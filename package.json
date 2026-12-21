@@ -1,0 +1,51 @@
+{
+  "name": "@nodejs/containers",
+  "version": "0.0.0",
+  "description": "Collection data structures for Node.js: ring buffers, caches, heaps, sorted maps, tries, filters and more",
+  "license": "MIT",
+  "author": "Node.js contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nodejs/containers.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nodejs/containers/issues"
+  },
+  "homepage": "https://github.com/nodejs/containers#readme",
+  "keywords": [
+    "containers",
+    "collections",
+    "data-structures",
+    "ring-buffer",
+    "lru-cache",
+    "priority-queue",
+    "sorted-map",
+    "trie",
+    "bloom-filter"
+  ],
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/",
+    "types/"
+  ],
+  "engines": {
+    "node": ">=24.6.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.{js,mjs}\"",
+    "bench": "node benchmark/run.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^5.10.0",
+    "eslint": "^10.12.0",
+    "globals": "^17.13.0"
+  }
+}
