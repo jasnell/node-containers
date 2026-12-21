@@ -59,6 +59,11 @@
       "import": "./lib/persistent.mjs",
       "require": "./lib/persistent.js"
     },
+    "./sortedmap": {
+      "types": "./types/sortedmap.d.ts",
+      "import": "./lib/sortedmap.mjs",
+      "require": "./lib/sortedmap.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
