@@ -4,18 +4,19 @@ The `@nodejs/structures/*` modules provide collection data structures that
 applications commonly implement for themselves. Each structure has its own
 module, loaded from its own subpath, and documented in its own section.
 
-| Module                           | Data structures                         |
-| -------------------------------- | --------------------------------------- |
-| `@nodejs/structures/ringbuffer`  | Double-ended queues and bounded windows |
-| `@nodejs/structures/cache`       | LRU and SIEVE caches                    |
-| `@nodejs/structures/range`       | Fenwick, segment and interval trees     |
-| `@nodejs/structures/heap`        | Priority queues                         |
-| `@nodejs/structures/disjointset` | Disjoint sets (union-find)              |
-| `@nodejs/structures/channel`     | Asynchronous channels                   |
-| `@nodejs/structures/persistent`  | Persistent (immutable) maps and sets    |
-| `@nodejs/structures/sortedmap`   | Sorted maps and sets                    |
-| `@nodejs/structures/linkedlist`  | Doubly linked lists                     |
-| `@nodejs/structures/pool`        | Object pools                            |
+| Module                           | Data structures                            |
+| -------------------------------- | ------------------------------------------ |
+| `@nodejs/structures/ringbuffer`  | Double-ended queues and bounded windows    |
+| `@nodejs/structures/cache`       | LRU and SIEVE caches                       |
+| `@nodejs/structures/range`       | Fenwick, segment and interval trees        |
+| `@nodejs/structures/heap`        | Priority queues                            |
+| `@nodejs/structures/disjointset` | Disjoint sets (union-find)                 |
+| `@nodejs/structures/channel`     | Asynchronous channels                      |
+| `@nodejs/structures/persistent`  | Persistent (immutable) maps and sets       |
+| `@nodejs/structures/sortedmap`   | Sorted maps and sets                       |
+| `@nodejs/structures/linkedlist`  | Doubly linked lists                        |
+| `@nodejs/structures/pool`        | Object pools                               |
+| `@nodejs/structures/multimap`    | Multimaps, bidirectional maps and counters |
 
 The modules follow these conventions:
 
@@ -2855,12 +2856,383 @@ The acquired object, or `undefined` once it has been released.
 Releases the object to the pool, as [`objectPool.release()`][] does. Calling
 it again does nothing.
 
+## Multimaps, bidirectional maps and counters
+
+The `@nodejs/structures/multimap` module provides three variations on {Map}:
+
+* [`MultiMap`][] maps each key to a list of values, in place of a
+  `Map` whose values are arrays.
+* [`BiMap`][] is a one-to-one map that can be looked up by key and by value,
+  in place of two `Map`s that are kept in sync.
+* [`Counter`][] counts how many times each key was added (a multiset), in
+  place of a `Map` whose values are numbers.
+
+```mjs
+import { MultiMap, Counter } from '@nodejs/structures/multimap';
+
+const routes = new MultiMap();
+routes.add('GET', '/a').add('GET', '/b').add('POST', '/a');
+console.log(routes.get('GET')); // [ '/a', '/b' ]
+
+const words = Counter.from('the cat and the hat'.split(' '));
+console.log(words.mostCommon(1)); // [ [ 'the', 2 ] ]
+```
+
+```cjs
+const { MultiMap, Counter } = require('@nodejs/structures/multimap');
+
+const routes = new MultiMap();
+routes.add('GET', '/a').add('GET', '/b').add('POST', '/a');
+console.log(routes.get('GET')); // [ '/a', '/b' ]
+
+const words = Counter.from('the cat and the hat'.split(' '));
+console.log(words.mostCommon(1)); // [ [ 'the', 2 ] ]
+```
+
+Keys, and the values of a `BiMap`, are compared as by `Map`. The module has no
+map with a default value, because
+[`Map.prototype.getOrInsertComputed()`][] provides one.
+
+### Class: `MultiMap`
+
+A map from each key to a list of values. The values of a key are kept in the
+order they were added, and a key can have the same value more than once.
+Values are compared with the [SameValueZero][] algorithm.
+
+Iteration visits the keys in the order they were first added, as `Map` does,
+and the values of each key in the order they were added, so the
+`[key, value]` pairs are grouped by key. Iterators are live: a value that is
+removed before the iterator reaches it is not visited, removing the value an
+iterator returned last does not make it skip the next one, and a key that is
+added before the iterator reaches the end is visited. A value added to a key
+that the iterator has already passed is not visited. An iterator that is
+paused while more than 8192 values are removed can no longer find its
+position, and its `next()` method throws [`ERR_INVALID_STATE`][]. An iterator
+that is not run to the end should be closed with `return()`, as `for...of`
+does on `break`; until it is, the multimap does a little extra work for each
+removal of a single value.
+
+#### `new MultiMap()`
+
+Creates an empty multimap.
+
+#### Static method: `MultiMap.from(iterable)`
+
+* `iterable` {Iterable} `[key, value]` pairs.
+* Returns: {MultiMap}
+
+Creates a multimap and adds each pair of `iterable` to it.
+
+#### `multiMap.add(key, value)`
+
+* `key` {any}
+* `value` {any}
+* Returns: {MultiMap} `this`.
+
+Adds `value` after the values that `key` already has.
+
+#### `multiMap.clear()`
+
+Removes all keys and values.
+
+#### `multiMap.count(key)`
+
+* `key` {any}
+* Returns: {integer} The number of values of `key`.
+
+#### `multiMap.delete(key[, value])`
+
+* `key` {any}
+* `value` {any}
+* Returns: {boolean} Whether anything was removed.
+
+With only `key`, removes `key` and all its values. With `value`, removes the
+first (oldest) occurrence of `value` from the values of `key`, and removes
+`key` when it has no values left. Passing `undefined` as `value` removes an
+`undefined` value.
+
+#### `multiMap.entries()`
+
+* Returns: {Iterator} The `[key, value]` pairs.
+
+`multiMap[Symbol.iterator]()` is the same function.
+
+#### `multiMap.forEach(callback[, thisArg])`
+
+* `callback` {Function}
+  * `value` {any}
+  * `key` {any}
+  * `multiMap` {MultiMap}
+* `thisArg` {any}
+
+Calls `callback` for each `[key, value]` pair.
+
+#### `multiMap.get(key)`
+
+* `key` {any}
+* Returns: {Array} A new array of the values of `key`, in the order they were
+  added. It is empty when `key` has no values.
+
+Changing the array does not change the multimap. Use
+[`multiMap.count()`][] and [`multiMap.has()`][] to inspect the values of a
+key without copying them.
+
+#### `multiMap.has(key[, value])`
+
+* `key` {any}
+* `value` {any}
+* Returns: {boolean}
+
+With only `key`, returns whether `key` has any values. With `value`, returns
+whether `value` is one of the values of `key`.
+
+#### `multiMap.keyCount`
+
+* Type: {integer}
+
+The number of distinct keys.
+
+#### `multiMap.keys()`
+
+* Returns: {Iterator} The distinct keys. It follows the rules for `Map`
+  iterators exactly.
+
+#### `multiMap.size`
+
+* Type: {integer}
+
+The number of `[key, value]` pairs.
+
+#### `multiMap.values()`
+
+* Returns: {Iterator} The values, grouped by key.
+
+### Class: `BiMap`
+
+A one-to-one map: each key has one value, each value has one key, and both
+can be looked up in constant time. Iteration visits the pairs in the order
+their keys were first added, and follows the rules for `Map` iterators
+exactly.
+
+#### `new BiMap()`
+
+Creates an empty bidirectional map.
+
+#### Static method: `BiMap.from(iterable)`
+
+* `iterable` {Iterable} `[key, value]` pairs.
+* Returns: {BiMap}
+
+Creates a bidirectional map and sets each pair of `iterable` in it.
+
+#### `biMap.clear()`
+
+Removes all pairs.
+
+#### `biMap.delete(key)`
+
+* `key` {any}
+* Returns: {boolean} Whether `key` was present.
+
+Removes `key` and its value.
+
+#### `biMap.deleteValue(value)`
+
+* `value` {any}
+* Returns: {boolean} Whether `value` was present.
+
+Removes `value` and its key.
+
+#### `biMap.entries()`
+
+* Returns: {Iterator} The `[key, value]` pairs.
+
+`biMap[Symbol.iterator]()` is the same function.
+
+#### `biMap.forEach(callback[, thisArg])`
+
+* `callback` {Function}
+  * `value` {any}
+  * `key` {any}
+  * `biMap` {BiMap}
+* `thisArg` {any}
+
+Calls `callback` for each pair.
+
+#### `biMap.get(key)`
+
+* `key` {any}
+* Returns: {any} The value of `key`, or `undefined`.
+
+#### `biMap.getKey(value)`
+
+* `value` {any}
+* Returns: {any} The key of `value`, or `undefined`.
+
+#### `biMap.has(key)`
+
+* `key` {any}
+* Returns: {boolean}
+
+#### `biMap.hasValue(value)`
+
+* `value` {any}
+* Returns: {boolean}
+
+#### `biMap.inverse()`
+
+* Returns: {BiMap}
+
+Returns a view of the map with keys and values swapped. It shares the
+storage of this map, so changes to either are visible in both, and creating
+it takes constant time. `biMap.inverse().inverse()` returns `biMap`. The
+inverse iterates in the order its keys (the values of `biMap`) were first
+added, which can differ from the order of `biMap`.
+
+#### `biMap.keys()`
+
+* Returns: {Iterator} The keys.
+
+#### `biMap.set(key, value)`
+
+* `key` {any}
+* `value` {any}
+* Returns: {BiMap} `this`.
+
+Pairs `key` with `value`. If `key` already had a value, that pairing is
+removed, and if `value` already had a key, that pairing is removed too, so
+the size can decrease. A key that is already present keeps its position in
+the iteration order.
+
+```mjs
+import { BiMap } from '@nodejs/structures/multimap';
+
+const users = BiMap.from([['alice', 1], ['bob', 2]]);
+users.set('carol', 1); // Removes 'alice', whose value was 1.
+console.log([...users]); // [ [ 'bob', 2 ], [ 'carol', 1 ] ]
+```
+
+```cjs
+const { BiMap } = require('@nodejs/structures/multimap');
+
+const users = BiMap.from([['alice', 1], ['bob', 2]]);
+users.set('carol', 1); // Removes 'alice', whose value was 1.
+console.log([...users]); // [ [ 'bob', 2 ], [ 'carol', 1 ] ]
+```
+
+#### `biMap.size`
+
+* Type: {integer}
+
+The number of pairs.
+
+#### `biMap.values()`
+
+* Returns: {Iterator} The values.
+
+### Class: `Counter`
+
+A multiset that counts how many times each key was added. Only keys with a
+count above zero are present. Iteration visits `[key, count]` pairs in the
+order the keys were first added, and follows the rules for `Map` iterators
+exactly.
+
+#### `new Counter()`
+
+Creates an empty counter.
+
+#### Static method: `Counter.from(iterable)`
+
+* `iterable` {Iterable}
+* Returns: {Counter}
+
+Creates a counter and adds each item of `iterable` to it once.
+
+#### `counter.add(key[, count])`
+
+* `key` {any}
+* `count` {integer} An integer `>= 0`. **Default:** `1`.
+* Returns: {integer} The new count of `key`.
+
+Adds `count` to the count of `key`. Adding `0` does not add `key`.
+
+#### `counter.clear()`
+
+Removes all keys.
+
+#### `counter.count(key)`
+
+* `key` {any}
+* Returns: {integer} The count of `key`, or `0` when it is absent.
+
+#### `counter.delete(key[, count])`
+
+* `key` {any}
+* `count` {integer} An integer `>= 0`.
+* Returns: {boolean} Whether `key` was present.
+
+Without `count`, removes `key`. With `count`, subtracts `count` from the
+count of `key`, and removes `key` when its count reaches `0`.
+
+#### `counter.entries()`
+
+* Returns: {Iterator} The `[key, count]` pairs.
+
+`counter[Symbol.iterator]()` is the same function.
+
+#### `counter.forEach(callback[, thisArg])`
+
+* `callback` {Function}
+  * `count` {integer}
+  * `key` {any}
+  * `counter` {Counter}
+* `thisArg` {any}
+
+Calls `callback` for each key.
+
+#### `counter.has(key)`
+
+* `key` {any}
+* Returns: {boolean}
+
+#### `counter.keys()`
+
+* Returns: {Iterator} The keys.
+
+#### `counter.mostCommon([n])`
+
+* `n` {integer} An integer `>= 0`. **Default:** the number of keys.
+* Returns: {Array} Up to `n` `[key, count]` pairs.
+
+Returns the `n` keys with the highest counts, from the highest count to the
+lowest. Keys with the same count are in iteration order.
+It takes time proportional to `size * log(n)`, so finding a few of the most
+common keys is faster than sorting all of them.
+
+#### `counter.size`
+
+* Type: {integer}
+
+The number of distinct keys.
+
+#### `counter.total`
+
+* Type: {integer}
+
+The sum of the counts of all keys.
+
+#### `counter.values()`
+
+* Returns: {Iterator} The counts.
+
 [SIEVE]: https://www.usenix.org/conference/nsdi24/presentation/zhang-yazhuo
 [SameValueZero]: https://tc39.es/ecma262/#sec-samevaluezero
 [Sorted map ordering]: #sorted-map-ordering
 [Sorted map ranges and iteration]: #sorted-map-ranges-and-iteration
 [`Array.prototype.at()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/at
 [`Array.prototype.sort()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort
+[`BiMap`]: #class-bimap
+[`Counter`]: #class-counter
 [`ERR_INVALID_ARG_TYPE`]: https://nodejs.org/api/errors.html#err_invalid_arg_type
 [`ERR_INVALID_ARG_VALUE`]: https://nodejs.org/api/errors.html#err_invalid_arg_value
 [`ERR_INVALID_STATE`]: https://nodejs.org/api/errors.html#err_invalid_state
@@ -2871,6 +3243,8 @@ it again does nothing.
 [`IntervalTree`]: #class-intervaltree
 [`KeyedDisjointSet`]: #class-keyeddisjointset
 [`LRUCache`]: #class-lrucache
+[`Map.prototype.getOrInsertComputed()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/getOrInsertComputed
+[`MultiMap`]: #class-multimap
 [`Object.is()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/is
 [`PersistentMapBuilder`]: #class-persistentmapbuilder
 [`PersistentMap`]: #class-persistentmap
@@ -2888,6 +3262,8 @@ it again does nothing.
 [`intervalTree.overlapping()`]: #intervaltreeoverlappinglow-high
 [`linkedList.has()`]: #linkedlisthashandle
 [`lruCache.set()`]: #lrucachesetkey-value-options
+[`multiMap.count()`]: #multimapcountkey
+[`multiMap.has()`]: #multimaphaskey-value
 [`new Float64PriorityQueue()`]: #new-float64priorityqueueoptions
 [`new IndexedPriorityQueue()`]: #new-indexedpriorityqueueoptions
 [`new IntervalTree()`]: #new-intervaltreeoptions

@@ -20,18 +20,19 @@ Node.js 24.6.0 or later is required.
 Each data structure family is its own module, loaded from a subpath of the
 package:
 
-| Module                           | Data structures                         |
-| -------------------------------- | --------------------------------------- |
-| `@nodejs/structures/ringbuffer`  | Double-ended queues and bounded windows |
-| `@nodejs/structures/cache`       | LRU and SIEVE caches                    |
-| `@nodejs/structures/range`       | Fenwick, segment and interval trees     |
-| `@nodejs/structures/heap`        | Priority queues                         |
-| `@nodejs/structures/disjointset` | Disjoint sets (union-find)              |
-| `@nodejs/structures/channel`     | Asynchronous channels                   |
-| `@nodejs/structures/persistent`  | Persistent (immutable) maps and sets    |
-| `@nodejs/structures/sortedmap`   | Sorted maps and sets                    |
-| `@nodejs/structures/linkedlist`  | Doubly linked lists                     |
-| `@nodejs/structures/pool`        | Object pools                            |
+| Module                           | Data structures                            |
+| -------------------------------- | ------------------------------------------ |
+| `@nodejs/structures/ringbuffer`  | Double-ended queues and bounded windows    |
+| `@nodejs/structures/cache`       | LRU and SIEVE caches                       |
+| `@nodejs/structures/range`       | Fenwick, segment and interval trees        |
+| `@nodejs/structures/heap`        | Priority queues                            |
+| `@nodejs/structures/disjointset` | Disjoint sets (union-find)                 |
+| `@nodejs/structures/channel`     | Asynchronous channels                      |
+| `@nodejs/structures/persistent`  | Persistent (immutable) maps and sets       |
+| `@nodejs/structures/sortedmap`   | Sorted maps and sets                       |
+| `@nodejs/structures/linkedlist`  | Doubly linked lists                        |
+| `@nodejs/structures/pool`        | Object pools                               |
+| `@nodejs/structures/multimap`    | Multimaps, bidirectional maps and counters |
 
 ```cjs
 const { RingBuffer } = require('@nodejs/structures/ringbuffer');
