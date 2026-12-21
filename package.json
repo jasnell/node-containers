@@ -44,6 +44,11 @@
       "import": "./lib/heap.mjs",
       "require": "./lib/heap.js"
     },
+    "./disjointset": {
+      "types": "./types/disjointset.d.ts",
+      "import": "./lib/disjointset.mjs",
+      "require": "./lib/disjointset.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
