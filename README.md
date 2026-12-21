@@ -34,6 +34,7 @@ package:
 | `@nodejs/containers/pool`        | Object pools                               |
 | `@nodejs/containers/multimap`    | Multimaps, bidirectional maps and counters |
 | `@nodejs/containers/bitset`      | Sets of small integers                     |
+| `@nodejs/containers/filter`      | Bloom and binary fuse filters              |
 
 ```cjs
 const { RingBuffer } = require('@nodejs/containers/ringbuffer');
