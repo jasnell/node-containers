@@ -39,6 +39,11 @@
       "import": "./lib/range.mjs",
       "require": "./lib/range.js"
     },
+    "./heap": {
+      "types": "./types/heap.d.ts",
+      "import": "./lib/heap.mjs",
+      "require": "./lib/heap.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
