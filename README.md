@@ -31,6 +31,7 @@ package:
 | `@nodejs/structures/persistent`  | Persistent (immutable) maps and sets    |
 | `@nodejs/structures/sortedmap`   | Sorted maps and sets                    |
 | `@nodejs/structures/linkedlist`  | Doubly linked lists                     |
+| `@nodejs/structures/pool`        | Object pools                            |
 
 ```cjs
 const { RingBuffer } = require('@nodejs/structures/ringbuffer');

@@ -69,6 +69,11 @@
       "import": "./lib/linkedlist.mjs",
       "require": "./lib/linkedlist.js"
     },
+    "./pool": {
+      "types": "./types/pool.d.ts",
+      "import": "./lib/pool.mjs",
+      "require": "./lib/pool.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
