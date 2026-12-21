@@ -1,0 +1,62 @@
+# @nodejs/structures
+
+Collection data structures for Node.js: the queues, caches, heaps, sorted
+maps, tries and filters that applications commonly implement for themselves.
+
+> [!WARNING]
+> This module is under active development. Until 1.0.0, breaking changes may
+> happen in minor releases.
+
+## Installation
+
+```sh
+npm install @nodejs/structures
+```
+
+Node.js 24.6.0 or later is required.
+
+## Modules
+
+Each data structure family is its own module, loaded from a subpath of the
+package:
+
+No modules yet.
+
+The modules share a set of conventions:
+
+* Keys and values are compared with the SameValueZero algorithm, as in `Map`
+  and `Set`.
+* Structures that can be iterated have `keys()`, `values()`, `entries()`,
+  `forEach()` and `[Symbol.iterator]()` methods, and their iterators are live,
+  following the rules for `Map` iterators.
+* The size of a structure is its `size` property.
+* Classes with a `Float64` prefix store numbers unboxed in typed arrays.
+* Structures that are much faster when they cannot change are built from a
+  mutable structure with `freeze()` or a static `from()` method.
+
+## Documentation
+
+See the [API reference](./doc/api.md), which starts with a guide to choosing a
+structure.
+
+## Development
+
+```sh
+npm install
+npm test            # Run the tests
+npm run test:types  # Check the TypeScript declarations
+npm run lint        # Lint the code
+npm run bench       # Run the benchmarks
+```
+
+Library code uses the built-ins captured in `lib/internal/primordials.js`,
+and errors and validators that match those of Node.js core, following the
+conventions of Node.js core, so that it can be vendored into Node.js.
+
+## Code of Conduct
+
+This project follows the [Node.js Code of Conduct](./CODE_OF_CONDUCT.md).
+
+## License
+
+[MIT](./LICENSE)
