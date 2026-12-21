@@ -30,6 +30,7 @@ package:
 | `@nodejs/containers/channel`     | Asynchronous channels                   |
 | `@nodejs/containers/persistent`  | Persistent (immutable) maps and sets    |
 | `@nodejs/containers/sortedmap`   | Sorted maps and sets                    |
+| `@nodejs/containers/linkedlist`  | Doubly linked lists                     |
 
 ```cjs
 const { RingBuffer } = require('@nodejs/containers/ringbuffer');

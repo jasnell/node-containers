@@ -64,6 +64,11 @@
       "import": "./lib/sortedmap.mjs",
       "require": "./lib/sortedmap.js"
     },
+    "./linkedlist": {
+      "types": "./types/linkedlist.d.ts",
+      "import": "./lib/linkedlist.mjs",
+      "require": "./lib/linkedlist.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
