@@ -30,6 +30,7 @@ package:
 | `@nodejs/structures/channel`     | Asynchronous channels                   |
 | `@nodejs/structures/persistent`  | Persistent (immutable) maps and sets    |
 | `@nodejs/structures/sortedmap`   | Sorted maps and sets                    |
+| `@nodejs/structures/linkedlist`  | Doubly linked lists                     |
 
 ```cjs
 const { RingBuffer } = require('@nodejs/structures/ringbuffer');
