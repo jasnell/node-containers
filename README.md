@@ -24,6 +24,7 @@ package:
 | ------------------------------- | --------------------------------------- |
 | `@nodejs/structures/ringbuffer` | Double-ended queues and bounded windows |
 | `@nodejs/structures/cache`      | LRU and SIEVE caches                    |
+| `@nodejs/structures/range`      | Fenwick, segment and interval trees     |
 
 ```cjs
 const { RingBuffer } = require('@nodejs/structures/ringbuffer');

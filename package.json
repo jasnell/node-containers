@@ -34,6 +34,11 @@
       "import": "./lib/cache.mjs",
       "require": "./lib/cache.js"
     },
+    "./range": {
+      "types": "./types/range.d.ts",
+      "import": "./lib/range.mjs",
+      "require": "./lib/range.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
