@@ -4619,7 +4619,11 @@ const captures = [];
 console.log(routes.match('/users/42/posts/7', captures)); // 'post'
 console.log(captures); // [ '42', '7' ]
 console.log(routes.lookup('/static/css/site.css'));
-// { pattern: '/static/*', value: 'file', params: [Object: null prototype] { '*': 'css/site.css' } }
+// {
+//   pattern: '/static/*',
+//   value: 'file',
+//   params: Object <[Object: null prototype] {}> { '*': 'css/site.css' }
+// }
 ```
 
 ```cjs
@@ -4635,7 +4639,11 @@ const captures = [];
 console.log(routes.match('/users/42/posts/7', captures)); // 'post'
 console.log(captures); // [ '42', '7' ]
 console.log(routes.lookup('/static/css/site.css'));
-// { pattern: '/static/*', value: 'file', params: [Object: null prototype] { '*': 'css/site.css' } }
+// {
+//   pattern: '/static/*',
+//   value: 'file',
+//   params: Object <[Object: null prototype] {}> { '*': 'css/site.css' }
+// }
 ```
 
 Patterns and paths are split into segments by a separator, `'/'` by default.
@@ -4753,8 +4761,9 @@ pattern that matches a path.
 * Returns: {Object|undefined}
   * `pattern` {string} The pattern that matched.
   * `value` {any} Its value, or what `select` returned for it.
-  * `params` {Object} An object with a `null` prototype that maps the key of
-    each wildcard to the text that it matched.
+  * `params` {Object} An object that maps the key of each wildcard to the text
+    that it matched. It inherits no properties: its prototype is an empty,
+    frozen object.
 
 Finds the pattern that matches `path`, like [`patternTrie.match()`][], or
 returns `undefined` if none does.

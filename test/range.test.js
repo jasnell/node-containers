@@ -657,3 +657,48 @@ function checkIndexedIteration(structure, expected) {
   assert.deepStrictEqual([...descending.overlapping(5, 7)].map((e) => e[2]),
                          [5, 6, 7]);
 }
+
+function assertSameIntervals(actual, expected, n) {
+  assert.strictEqual(actual.size, expected.size);
+  assert.deepStrictEqual([...actual], [...expected]);
+  for (let low = -5; low < n; low += 1 + (n >> 4)) {
+    assert.deepStrictEqual([...actual.overlapping(low, low + 4)],
+                           [...expected.overlapping(low, low + 4)]);
+  }
+}
+
+{
+  // from() is the same as adding the intervals in turn, whatever their order,
+  // and the tree can be changed afterwards.
+  const random = makeRandom(99);
+  for (const n of [0, 1, 2, 7, 8, 9, 63, 64, 65, 500]) {
+    for (const order of ['random', 'sorted', 'equal']) {
+      const entries = [];
+      for (let i = 0; i < n; i++) {
+        const low = order === 'random' ? random(n) - 5 :
+          order === 'sorted' ? i : 1;
+        entries.push([low, low + (order === 'sorted' ? 3 : random(6)), i]);
+      }
+      const built = IntervalTree.from(entries);
+      const added = new IntervalTree();
+      for (const { 0: low, 1: high, 2: value } of entries) {
+        added.add(low, high, value);
+      }
+      assertSameIntervals(built, added, n);
+      for (let i = 0; i < n; i++) {
+        const entry = entries[random(n)];
+        assert.strictEqual(built.delete(...entry), added.delete(...entry));
+        const low = random(n);
+        built.add(low, low + 2, -i);
+        added.add(low, low + 2, -i);
+      }
+      assertSameIntervals(built, added, n);
+    }
+  }
+  assert.throws(() => IntervalTree.from([[1, 2], [3, 2]]),
+                { code: 'ERR_OUT_OF_RANGE' });
+  assert.throws(() => IntervalTree.from([[1, 2], ['3', 4]]),
+                { code: 'ERR_INVALID_ARG_TYPE' });
+  assert.throws(() => IntervalTree.from([[1, 2], null]),
+                { code: 'ERR_INVALID_ARG_TYPE' });
+}

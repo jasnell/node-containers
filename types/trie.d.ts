@@ -291,8 +291,9 @@ export interface PatternTrieLookupResult<T> {
   /** Its value, or what `select` returned for it. */
   value: T;
   /**
-   * An object with a `null` prototype that maps the key of each wildcard to
-   * the text that it matched, or to `undefined` if it matched nothing.
+   * Maps the key of each wildcard to the text that it matched, or to
+   * `undefined` if it matched nothing. It inherits no properties: its prototype
+   * is an empty, frozen object.
    */
   params: Record<string, string | undefined>;
 }

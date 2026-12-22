@@ -6,8 +6,35 @@ const { inspect } = require('node:util');
 
 const { PatternTrie } = require('@nodejs/structures/trie');
 
+// The prototype of the params that lookup() returns, which is the same object
+// for all of them.
+const paramsPrototype = (() => {
+  const trie = new PatternTrie();
+  trie.set('/a', 1);
+  return Object.getPrototypeOf(trie.lookup('/a').params);
+})();
+
 function params(object) {
-  return Object.assign({ __proto__: null }, object);
+  return Object.assign({ __proto__: paramsPrototype }, object);
+}
+
+{
+  // The params inherit nothing, and can't be made to.
+  assert.strictEqual(Object.getPrototypeOf(paramsPrototype), null);
+  assert.deepStrictEqual(Reflect.ownKeys(paramsPrototype), []);
+  assert(Object.isFrozen(paramsPrototype));
+
+  const trie = new PatternTrie();
+  trie.set('/:__proto__/:toString', 1);
+  trie.set('/a/b/:id', 2);
+  const { params: actual } = trie.lookup('/x/y');
+  assert.deepStrictEqual(Object.entries(actual),
+                         [['__proto__', 'x'], ['toString', 'y']]);
+  assert.strictEqual(Object.getPrototypeOf(actual), paramsPrototype);
+  const other = trie.lookup('/a/b/7').params;
+  assert.strictEqual('toString' in other, false);
+  assert.strictEqual('__proto__' in other, false);
+  assert.strictEqual(other.id, '7');
 }
 
 {

@@ -652,3 +652,102 @@ for (const Class of [SortedMap, SortedSet]) {
     for (const ref of refs) assert.strictEqual(ref.deref(), undefined);
   }));
 }
+
+{
+  // Building from unsorted entries keeps the first key and the last value of
+  // equal keys, for each type of key and with a comparator, whose NaN results
+  // mean equal.
+  const byText = (a, b) => (a.text < b.text ? -1 : a.text > b.text ? 1 : NaN);
+  const text = (n) => `${n}`.padStart(5, '0');
+  const kinds = [
+    { makeKey: (n) => n - 50.5 },
+    { makeKey: text },
+    { makeKey: (n) => BigInt(n) - 50n },
+    { makeKey: (n) => ({ text: text(n) }), compare: byText },
+    { makeKey: (n) => n, compare: (a, b) => b - a, descending: true },
+  ];
+  for (const { makeKey, compare, descending } of kinds) {
+    for (const n of [2, 7, 8, 9, 16, 17, 64, 65, 200, 1000]) {
+      const model = new Map();
+      const entries = [];
+      for (let i = 0; i < n; i++) {
+        const number = random(n);
+        const key = makeKey(number);
+        entries.push([key, i]);
+        model.set(number, [model.get(number)?.[0] ?? key, i]);
+      }
+      const expected = [...model.keys()]
+        .sort(descending ? (a, b) => b - a : numeric)
+        .map((number) => model.get(number));
+      const map = new SortedMap(entries, { compare });
+      const actual = [...map];
+      assert.deepStrictEqual(actual, expected);
+      // The same keys, not only equal ones.
+      actual.forEach(({ 0: key }, i) => assert.strictEqual(key, expected[i][0]));
+      const set = new SortedSet(entries.map((e) => e[0]), { compare });
+      assert.deepStrictEqual([...set], expected.map((e) => e[0]));
+      assert.deepStrictEqual(map.at(-1), expected.at(-1));
+    }
+  }
+  assert.deepStrictEqual([...new SortedSet([3, Infinity, -0, -Infinity, 1])],
+                         [-Infinity, 0, 1, 3, Infinity]);
+}
+
+{
+  // Removing a range, small or large, leaves the other entries, and iterators
+  // go on after the last key that they returned.
+  for (const compare of [undefined, numeric]) {
+    for (let round = 0; round < 60; round++) {
+      const n = 100 + random(3000);
+      const entries = Array.from({ length: n }, (_, i) => [i * 2, i]);
+      const map = new SortedMap(entries, { compare });
+      const set = new SortedSet(map.keys(), { compare });
+      const steps = random(n);
+      const iterator = map.entries();
+      for (let i = 0; i < steps; i++) iterator.next();
+      const low = random(2 * n);
+      const high = round % 10 === 0 ? 2 * n : low + random(2 * n);
+      const rest = entries.filter(([key]) => key < low || key >= high);
+      assert.strictEqual(map.deleteBetween(low, high), n - rest.length);
+      assert.strictEqual(set.deleteBetween(low, high), n - rest.length);
+      assert.strictEqual(map.size, rest.length);
+      assert.deepStrictEqual([...map], rest);
+      assert.deepStrictEqual([...set], rest.map((e) => e[0]));
+      const last = steps === 0 ? -1 : (steps - 1) * 2;
+      assert.deepStrictEqual([...iterator], rest.filter((e) => e[0] > last));
+      // The tree can still be changed, and counts its keys correctly.
+      map.set(low, 'low').delete(0);
+      const after = [...map];
+      for (let i = 0; i < after.length; i += 97) {
+        assert.deepStrictEqual(map.at(i), after[i]);
+        assert.strictEqual(map.rank(after[i][0]), i);
+      }
+    }
+  }
+}
+
+{
+  // Maps with different types of keys do not affect each other.
+  const numbers = new SortedMap();
+  const strings = new SortedMap();
+  const bigints = new SortedMap();
+  for (let i = 0; i < 500; i++) {
+    const n = (i * 7) % 500;
+    numbers.set(n, i);
+    strings.set(String(n).padStart(3, '0'), i);
+    bigints.set(BigInt(n), i);
+  }
+  for (let n = 0; n < 500; n += 2) {
+    assert.strictEqual(numbers.delete(n), true);
+    assert.strictEqual(strings.delete(String(n).padStart(3, '0')), true);
+    assert.strictEqual(bigints.delete(BigInt(n)), true);
+  }
+  for (let n = 0; n < 500; n++) {
+    const odd = n % 2 === 1;
+    assert.strictEqual(numbers.has(n), odd);
+    assert.strictEqual(strings.has(String(n).padStart(3, '0')), odd);
+    assert.strictEqual(bigints.has(BigInt(n)), odd);
+  }
+  assert.throws(() => numbers.get('1'), { code: 'ERR_INVALID_ARG_TYPE' });
+  assert.throws(() => strings.get(1), { code: 'ERR_INVALID_ARG_TYPE' });
+}

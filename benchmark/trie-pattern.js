@@ -19,6 +19,9 @@ const bench = common.createBenchmark(main, {
   n: [1e6],
 });
 
+// What the params of lookup() inherit from, as in PatternTrie.
+const kNoProperties = Object.freeze({ __proto__: null });
+
 function makeRandom() {
   let seed = 42;
   return (n) => {
@@ -153,7 +156,8 @@ class RegExpList {
     for (const route of this.routes) {
       const m = route.regexp.exec(path);
       if (m !== null) {
-        const params = { __proto__: null };
+        // The fastest way to create it, which is what PatternTrie does.
+        const params = Object.create(kNoProperties);
         for (let i = 0; i < route.keys.length; i++) params[route.keys[i]] = m[i + 1];
         return { pattern: route.pattern, value: route.value, params };
       }

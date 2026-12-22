@@ -747,3 +747,21 @@ function random(n) {
   biMap.inverse().set(-0, 'c');
   assert.strictEqual(biMap.get('c'), 0);
 }
+
+{
+  // mostCommon() orders equal counts by insertion, for few and for many keys.
+  for (const size of [1, 10, 63, 64, 65, 1000]) {
+    const counter = new Counter();
+    const model = [];
+    for (let i = 0; i < size; i++) {
+      const count = 1 + random(10);
+      counter.add(`k${i}`, count);
+      model.push([`k${i}`, count]);
+    }
+    model.sort((a, b) => b[1] - a[1]);
+    assert.deepStrictEqual(counter.mostCommon(), model);
+    assert.deepStrictEqual(counter.mostCommon(size + 1), model);
+    assert.deepStrictEqual(counter.mostCommon(size >> 1),
+                           model.slice(0, size >> 1));
+  }
+}

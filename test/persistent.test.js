@@ -434,3 +434,40 @@ const sortKey = (a, b) => (String(a) < String(b) ? -1 : 1);
     for (const ref of refs) assert.strictEqual(ref.deref(), undefined);
   }));
 }
+
+{
+  // Each change leaves the earlier versions as they were.
+  let seed = 7;
+  const random = (n) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed % n;
+  };
+  let map = new PersistentMap();
+  let set = new PersistentSet();
+  const model = new Map();
+  const versions = [];
+  for (let i = 0; i < 6000; i++) {
+    const key = random(3) === 0 ? `k${random(1500)}` : random(1500);
+    if (random(5) < (i < 3000 ? 1 : 4)) {
+      map = map.delete(key);
+      set = set.delete(key);
+      model.delete(key);
+    } else {
+      map = map.set(key, i);
+      set = set.add(key);
+      model.set(key, i);
+    }
+    if (i % 500 === 0) versions.push([map, set, new Map(model)]);
+  }
+  versions.push([map, set, model]);
+  for (const { 0: map, 1: set, 2: model } of versions) {
+    assert.strictEqual(map.size, model.size);
+    assert.strictEqual(set.size, model.size);
+    assert.deepStrictEqual(new Map(map), model);
+    assert.deepStrictEqual(new Set(set), new Set(model.keys()));
+    for (const { 0: key, 1: value } of model) {
+      assert.strictEqual(map.get(key), value);
+      assert.strictEqual(set.has(key), true);
+    }
+  }
+}

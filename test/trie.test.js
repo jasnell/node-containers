@@ -414,3 +414,37 @@ for (const Class of [Trie, FrozenTrie]) {
   check(trie.freeze(), map, probes);
   check(FrozenTrie.from(map), map, probes);
 }
+
+{
+  // Nodes that are split and merged stay in order, while the trie grows, is
+  // emptied and is filled again.
+  const trie = new Trie();
+  const map = new Map();
+  let seed = 3;
+  const random = (n) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed % n;
+  };
+  const probes = ['', 'a', 'ab', 'abc', 'ca', '\uffffa'];
+  for (let round = 0; round < 3; round++) {
+    for (let i = 0; i < 1500; i++) {
+      let key = '';
+      for (let length = random(7); length > 0; length--) {
+        key += 'abc\uffff'[random(4)];
+      }
+      if (random(3) === 0) {
+        assert.strictEqual(trie.delete(key), map.delete(key));
+      } else {
+        trie.set(key, i);
+        map.set(key, i);
+      }
+      if (i % 100 === 0) {
+        assert.deepStrictEqual([...trie.keys()], sorted(map.keys()));
+      }
+    }
+    check(trie, map, probes);
+    trie.clear();
+    map.clear();
+    assert.deepStrictEqual([...trie], []);
+  }
+}
