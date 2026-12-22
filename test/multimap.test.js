@@ -3,7 +3,12 @@
 const assert = require('node:assert');
 const { inspect } = require('node:util');
 
-const { BiMap, Counter, MultiMap } = require('@nodejs/structures/multimap');
+const {
+  BiMap,
+  Counter,
+  MultiMap,
+  SetMultiMap,
+} = require('@nodejs/structures/multimap');
 
 let seed = 1;
 function random(n) {
@@ -280,6 +285,214 @@ function random(n) {
     for (const [, value] of multiMap) {
       assert.ok(seen.has(value), 'a pair that stayed was skipped');
     }
+  }
+}
+
+{
+  // valuesOf() visits the values of one key, and follows changes.
+  const multiMap = MultiMap.from([['a', 1], ['b', 2], ['a', 3], ['a', 1]]);
+  assert.deepStrictEqual([...multiMap.valuesOf('a')], [1, 3, 1]);
+  assert.deepStrictEqual([...multiMap.valuesOf('c')], []);
+  assert.strictEqual(Object.prototype.toString.call(multiMap.valuesOf('a')),
+                     '[object MultiMap Iterator]');
+  let iterator = multiMap.valuesOf('a');
+  assert.strictEqual(iterator.next().value, 1);
+  multiMap.delete('a', 1);
+  multiMap.add('a', 4).add('b', 5);
+  assert.deepStrictEqual(iterator.toArray(), [3, 1, 4]);
+  multiMap.add('a', 6);
+  assert.deepStrictEqual(iterator.next(), { value: undefined, done: true });
+  // Removing the key or everything ends the iterator, even if the key is
+  // added again.
+  for (const remove of [() => multiMap.delete('a'), () => multiMap.clear()]) {
+    iterator = multiMap.valuesOf('a');
+    iterator.next();
+    remove();
+    multiMap.add('a', 7).add('a', 8);
+    assert.deepStrictEqual(iterator.toArray(), []);
+  }
+  // Each value can remove itself.
+  for (const value of multiMap.valuesOf('a')) {
+    assert.strictEqual(multiMap.delete('a', value), true);
+  }
+  assert.strictEqual(multiMap.has('a'), false);
+}
+
+// SetMultiMap
+
+{
+  const map = new SetMultiMap();
+  assert.strictEqual(map.size, 0);
+  assert.strictEqual(map.keyCount, 0);
+  assert.deepStrictEqual(map.get('a'), new Set());
+  assert.strictEqual(map.has('a'), false);
+  assert.strictEqual(map.has('a', undefined), false);
+  assert.strictEqual(map.count('a'), 0);
+  assert.strictEqual(map.delete('a'), false);
+  assert.strictEqual(map.delete('a', 1), false);
+  assert.deepStrictEqual([...map], []);
+  assert.strictEqual(Object.prototype.toString.call(map),
+                     '[object SetMultiMap]');
+
+  // Adding a value again does nothing, and keeps its position.
+  assert.strictEqual(map.add('a', 1), map);
+  map.add('b', 2).add('a', 3).add('a', 1);
+  assert.strictEqual(map.size, 3);
+  assert.strictEqual(map.keyCount, 2);
+  assert.strictEqual(map.count('a'), 2);
+  assert.deepStrictEqual([...map.get('a')], [1, 3]);
+  // get() returns a copy, which is an ordinary Set.
+  const copy = map.get('a');
+  assert.strictEqual(Object.getPrototypeOf(copy), Set.prototype);
+  copy.add(4);
+  copy.delete(1);
+  assert.deepStrictEqual([...map.get('a')], [1, 3]);
+  assert.strictEqual(map.size, 3);
+  assert.strictEqual(map.has('a'), true);
+  assert.strictEqual(map.has('a', 3), true);
+  assert.strictEqual(map.has('a', 2), false);
+  assert.strictEqual(map.has('a', undefined), false);
+  assert.strictEqual(map.delete('a', 2), false);
+  assert.strictEqual(map.delete('a', undefined), false);
+  assert.strictEqual(map.delete('a', 1), true);
+  assert.strictEqual(map.delete('a', 1), false);
+  assert.strictEqual(map.size, 2);
+  // Removing the last value of a key removes the key.
+  assert.strictEqual(map.delete('b', 2), true);
+  assert.strictEqual(map.has('b'), false);
+  assert.strictEqual(map.keyCount, 1);
+  // delete(key) removes all values.
+  map.add('a', undefined);
+  assert.strictEqual(map.has('a', undefined), true);
+  assert.strictEqual(map.delete('a'), true);
+  assert.strictEqual(map.size, 0);
+  assert.strictEqual(map.keyCount, 0);
+  map.add('x', 1).add('y', 2);
+  map.clear();
+  assert.strictEqual(map.size, 0);
+  assert.deepStrictEqual([...map.keys()], []);
+}
+
+{
+  // Keys are compared as by Map, values as by Set.
+  const map = new SetMultiMap();
+  map.add(NaN, NaN).add(NaN, NaN).add(-0, -0).add(0, 0);
+  assert.strictEqual(map.size, 2);
+  assert.strictEqual(map.has(NaN, NaN), true);
+  assert.deepStrictEqual([...map], [[NaN, NaN], [0, 0]]);
+}
+
+{
+  // Iteration, forEach() and inspect().
+  const map = SetMultiMap.from([['a', 1], ['b', 2], ['a', 3], ['a', 1]]);
+  assert.deepStrictEqual([...map], [['a', 1], ['a', 3], ['b', 2]]);
+  assert.strictEqual(map[Symbol.iterator], map.entries);
+  assert.deepStrictEqual([...map.keys()], ['a', 'b']);
+  assert.deepStrictEqual([...map.values()], [1, 3, 2]);
+  assert.deepStrictEqual([...map.valuesOf('a')], [1, 3]);
+  assert.deepStrictEqual([...map.valuesOf('c')], []);
+  for (const iterator of [map.keys(), map.values(), map.valuesOf('a')]) {
+    assert.strictEqual(Object.prototype.toString.call(iterator),
+                       '[object SetMultiMap Iterator]');
+    assert.strictEqual(iterator[Symbol.iterator](), iterator);
+  }
+  const calls = [];
+  const thisArg = {};
+  map.forEach(function(value, key, target) {
+    assert.strictEqual(this, thisArg);
+    assert.strictEqual(target, map);
+    calls.push([key, value]);
+  }, thisArg);
+  assert.deepStrictEqual(calls, [['a', 1], ['a', 3], ['b', 2]]);
+  assert.throws(() => map.forEach(), { code: 'ERR_INVALID_ARG_TYPE' });
+
+  assert.strictEqual(
+    inspect(map),
+    "SetMultiMap(3) { 'a' => Set(2) { 1, 3 }, 'b' => Set(1) { 2 } }");
+  assert.strictEqual(inspect(new SetMultiMap()), 'SetMultiMap(0) {}');
+  assert.strictEqual(inspect({ a: { b: map } }, { depth: 1 }),
+                     '{ a: { b: [SetMultiMap] } }');
+}
+
+{
+  // valuesOf() ends when the key or everything is removed, even if the key is
+  // added again.
+  const map = new SetMultiMap();
+  const removals = [
+    () => map.delete('a'),
+    () => map.clear(),
+    () => [...map.valuesOf('a')].forEach((value) => map.delete('a', value)),
+  ];
+  for (const remove of removals) {
+    map.add('a', 1).add('a', 2).add('b', 1);
+    const iterator = map.valuesOf('a');
+    assert.strictEqual(iterator.next().value, 1);
+    remove();
+    map.add('a', 3);
+    assert.deepStrictEqual(iterator.toArray(), []);
+    assert.deepStrictEqual([...map.valuesOf('a')], [3]);
+    map.clear();
+  }
+  // It follows other changes.
+  map.add('a', 1).add('a', 2).add('a', 3);
+  const seen = [];
+  for (const value of map.valuesOf('a')) {
+    seen.push(value);
+    if (value === 1) map.delete('a', 2);
+    if (value === 3) map.add('a', 4);
+    map.delete('a', value);
+  }
+  assert.deepStrictEqual(seen, [1, 3, 4]);
+}
+
+{
+  // clear() in forEach(): only pairs added after it are visited.
+  const map = SetMultiMap.from([['a', 1], ['a', 2], ['b', 3]]);
+  const seen = [];
+  map.forEach((value, key) => {
+    seen.push([key, value]);
+    if (value === 1) {
+      map.clear();
+      map.add('a', 4).add('c', 5);
+    }
+  });
+  assert.deepStrictEqual(seen, [['a', 1], ['a', 4], ['c', 5]]);
+}
+
+{
+  // A randomized test against a MultiMap that is only given new values, with
+  // an iterator of each that is advanced while they change.
+  const map = new SetMultiMap();
+  const model = new MultiMap();
+  let iterators = [map.entries(), model.entries()];
+  for (let i = 0; i < 20000; i++) {
+    const key = random(8);
+    const value = random(12);
+    const op = random(100);
+    if (op < 45) {
+      map.add(key, value);
+      if (!model.has(key, value)) model.add(key, value);
+    } else if (op < 80) {
+      assert.strictEqual(map.delete(key, value), model.delete(key, value));
+    } else if (op < 84) {
+      assert.strictEqual(map.delete(key), model.delete(key));
+    } else if (op === 84) {
+      map.clear();
+      model.clear();
+    } else {
+      const result = iterators[0].next();
+      assert.deepStrictEqual(result, iterators[1].next());
+      if (result.done) {
+        iterators = random(2) === 0 ?
+          [map.entries(), model.entries()] :
+          [map.valuesOf(key), model.valuesOf(key)];
+      }
+    }
+    assert.strictEqual(map.size, model.size);
+    assert.strictEqual(map.keyCount, model.keyCount);
+    assert.strictEqual(map.count(key), model.count(key));
+    assert.strictEqual(map.has(key, value), model.has(key, value));
+    if (i % 100 === 0) assert.deepStrictEqual([...map], [...model]);
   }
 }
 

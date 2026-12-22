@@ -66,6 +66,7 @@ similar problems, and list the guarantees in which they differ.
 | Find the pattern with wildcards that matches a path or topic    | [`PatternTrie`][]                                                    | Testing every pattern or regular expression    |
 | Keep old versions, or share state that must not change          | [`PersistentMap`][], [`PersistentSet`][]                             | Copying a {Map} or an object on every change   |
 | Map a key to several values                                     | [`MultiMap`][]                                                       | A {Map} of arrays                              |
+| Map a key to a set of distinct values                           | [`SetMultiMap`][]                                                    | A {Map} of {Set}s                              |
 | Look up a one-to-one mapping in both directions                 | [`BiMap`][]                                                          | Two {Map}s kept in step                        |
 | Count occurrences of keys                                       | [`Counter`][]                                                        | A {Map} of counts                              |
 | Hold a dense set of small non-negative integers                 | [`BitSet`][]                                                         | A {Set} of numbers                             |
@@ -186,6 +187,7 @@ follow changes:
 | -------------------------------------------------- | ---------------------------------------- | --------------------------------- |
 | `RingBuffer`, `SlidingWindow`, `LinkedList`        | Front to back                            | Yes                               |
 | `MultiMap`, `BiMap`, `Counter`, `KeyedDisjointSet` | Keys in insertion order                  | Yes                               |
+| `SetMultiMap`                                      | Keys in insertion order                  | Yes                               |
 | `PatternTrie`                                      | Patterns in insertion order              | Yes                               |
 | `LRUCache`                                         | Most to least recently used              | Yes                               |
 | `SieveCache`                                       | Oldest to newest                         | Yes                               |
@@ -3061,10 +3063,12 @@ it again does nothing.
 
 ## Multimaps, bidirectional maps and counters
 
-The `@nodejs/structures/multimap` module provides three variations on {Map}:
+The `@nodejs/structures/multimap` module provides four variations on {Map}:
 
 * [`MultiMap`][] maps each key to a list of values, in place of a
   `Map` whose values are arrays.
+* [`SetMultiMap`][] maps each key to a set of distinct values, in place of a
+  `Map` whose values are `Set`s.
 * [`BiMap`][] is a one-to-one map that can be looked up by key and by value,
   in place of two `Map`s that are kept in sync.
 * [`Counter`][] counts how many times each key was added (a multiset), in
@@ -3101,6 +3105,10 @@ map with a default value, because
 A map from each key to a list of values. The values of a key are kept in the
 order they were added, and a key can have the same value more than once.
 Values are compared with the [SameValueZero][] algorithm.
+
+`multiMap.has(key, value)` and `multiMap.delete(key, value)` look at the values
+of the key one by one. When a key can't have the same value twice, or when keys
+have many values that are looked up or removed, use a [`SetMultiMap`][].
 
 Iteration visits the keys in the order they were first added, as `Map` does,
 and the values of each key in the order they were added, so the
@@ -3177,8 +3185,8 @@ Calls `callback` for each `[key, value]` pair.
   added. It is empty when `key` has no values.
 
 Changing the array does not change the multimap. Use
-[`multiMap.count()`][] and [`multiMap.has()`][] to inspect the values of a
-key without copying them.
+[`multiMap.count()`][], [`multiMap.has()`][] and [`multiMap.valuesOf()`][] to
+inspect the values of a key without copying them.
 
 #### `multiMap.has(key[, value])`
 
@@ -3209,6 +3217,166 @@ The number of `[key, value]` pairs.
 #### `multiMap.values()`
 
 * Returns: {Iterator} The values, grouped by key.
+
+#### `multiMap.valuesOf(key)`
+
+* `key` {any}
+* Returns: {Iterator} The values of `key`, in the order they were added.
+
+Unlike [`multiMap.get()`][], does not copy the values. The iterator is live, as
+described above, and ends when `key` is removed, which removing its last value
+also does, even if `key` is added again.
+
+### Class: `SetMultiMap`
+
+A map from each key to a set of values. The values of a key are kept in the
+order they were added, and a key has each value at most once. Keys are compared
+as by `Map`, and values as by `Set`. Adding, finding and removing a value take
+constant time.
+
+```mjs
+import { SetMultiMap } from '@nodejs/structures/multimap';
+
+const topics = new SetMultiMap();
+topics.add('news', 'alice').add('news', 'bob').add('news', 'alice');
+console.log(topics.size); // 2
+
+for (const user of topics.valuesOf('news')) {
+  console.log(user); // 'alice', then 'bob'
+}
+
+topics.delete('news', 'alice');
+topics.delete('news', 'bob');
+console.log(topics.has('news')); // false
+```
+
+```cjs
+const { SetMultiMap } = require('@nodejs/structures/multimap');
+
+const topics = new SetMultiMap();
+topics.add('news', 'alice').add('news', 'bob').add('news', 'alice');
+console.log(topics.size); // 2
+
+for (const user of topics.valuesOf('news')) {
+  console.log(user); // 'alice', then 'bob'
+}
+
+topics.delete('news', 'alice');
+topics.delete('news', 'bob');
+console.log(topics.has('news')); // false
+```
+
+Iteration visits the keys in the order they were first added, and the values of
+each key in the order they were added, so the `[key, value]` pairs are grouped
+by key. Iterators are live, and follow the rules for `Map` and `Set` iterators:
+a pair that is removed before the iterator reaches it is not visited, and a
+pair that is added is visited unless the iterator has already passed its key.
+Unlike an iterator of a [`MultiMap`][], one that is paused can always continue,
+and one that is not run to the end does not have to be closed.
+
+#### `new SetMultiMap()`
+
+Creates an empty multimap.
+
+#### Static method: `SetMultiMap.from(iterable)`
+
+* `iterable` {Iterable} `[key, value]` pairs.
+* Returns: {SetMultiMap}
+
+Creates a multimap and adds each pair of `iterable` to it.
+
+#### `setMultiMap.add(key, value)`
+
+* `key` {any}
+* `value` {any}
+* Returns: {SetMultiMap} `this`.
+
+Adds `value` after the values that `key` already has. Does nothing if `key`
+already has `value`.
+
+#### `setMultiMap.clear()`
+
+Removes all keys and values.
+
+#### `setMultiMap.count(key)`
+
+* `key` {any}
+* Returns: {integer} The number of values of `key`.
+
+#### `setMultiMap.delete(key[, value])`
+
+* `key` {any}
+* `value` {any}
+* Returns: {boolean} Whether anything was removed.
+
+With only `key`, removes `key` and all its values. With `value`, removes
+`value` from the values of `key`, and removes `key` when it has no values left.
+Passing `undefined` as `value` removes an `undefined` value.
+
+#### `setMultiMap.entries()`
+
+* Returns: {Iterator} The `[key, value]` pairs.
+
+`setMultiMap[Symbol.iterator]()` is the same function.
+
+#### `setMultiMap.forEach(callback[, thisArg])`
+
+* `callback` {Function}
+  * `value` {any}
+  * `key` {any}
+  * `setMultiMap` {SetMultiMap}
+* `thisArg` {any}
+
+Calls `callback` for each `[key, value]` pair.
+
+#### `setMultiMap.get(key)`
+
+* `key` {any}
+* Returns: {Set} A new `Set` of the values of `key`, in the order they were
+  added. It is empty when `key` has no values.
+
+Changing the returned `Set` does not change the multimap. Use
+[`setMultiMap.count()`][], [`setMultiMap.has()`][] and
+[`setMultiMap.valuesOf()`][] to inspect the values of a key without copying
+them.
+
+#### `setMultiMap.has(key[, value])`
+
+* `key` {any}
+* `value` {any}
+* Returns: {boolean}
+
+With only `key`, returns whether `key` has any values. With `value`, returns
+whether `value` is one of the values of `key`.
+
+#### `setMultiMap.keyCount`
+
+* Type: {integer}
+
+The number of distinct keys.
+
+#### `setMultiMap.keys()`
+
+* Returns: {Iterator} The distinct keys.
+
+#### `setMultiMap.size`
+
+* Type: {integer}
+
+The number of `[key, value]` pairs.
+
+#### `setMultiMap.values()`
+
+* Returns: {Iterator} The values, grouped by key.
+
+#### `setMultiMap.valuesOf(key)`
+
+* `key` {any}
+* Returns: {Iterator} The values of `key`, in the order they were added.
+
+Unlike [`setMultiMap.get()`][], does not copy the values. The iterator is live,
+and ends when `key` is removed, which removing its last value also does, even
+if `key` is added again.
 
 ### Class: `BiMap`
 
@@ -4801,6 +4969,7 @@ parameter with `names` and a `pattern` with a group for each, such as
 [`RegExp.prototype.exec()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/exec
 [`RingBuffer`]: #class-ringbuffer
 [`SegmentTree`]: #class-segmenttree
+[`SetMultiMap`]: #class-setmultimap
 [`SieveCache`]: #class-sievecache
 [`SlidingWindow`]: #class-slidingwindow
 [`SortedMap`]: #class-sortedmap
@@ -4822,7 +4991,9 @@ parameter with `names` and a `pattern` with a group for each, such as
 [`linkedList.has()`]: #linkedlisthashandle
 [`lruCache.set()`]: #lrucachesetkey-value-options
 [`multiMap.count()`]: #multimapcountkey
+[`multiMap.get()`]: #multimapgetkey
 [`multiMap.has()`]: #multimaphaskey-value
+[`multiMap.valuesOf()`]: #multimapvaluesofkey
 [`new BloomFilter()`]: #new-bloomfilteroptions
 [`new Float64PriorityQueue()`]: #new-float64priorityqueueoptions
 [`new IndexedPriorityQueue()`]: #new-indexedpriorityqueueoptions
@@ -4841,6 +5012,10 @@ parameter with `names` and a `pattern` with a group for each, such as
 [`patternTrie.match()`]: #patterntriematchpath-captures-select
 [`persistentMap.asMutable()`]: #persistentmapasmutable
 [`set.entries()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/entries
+[`setMultiMap.count()`]: #setmultimapcountkey
+[`setMultiMap.get()`]: #setmultimapgetkey
+[`setMultiMap.has()`]: #setmultimaphaskey-value
+[`setMultiMap.valuesOf()`]: #setmultimapvaluesofkey
 [`sortedMap.keysBetween()`]: #sortedmapkeysbetweenlow-high-options
 [`sortedSet.values()`]: #sortedsetvalues
 [`trie.freeze()`]: #triefreeze

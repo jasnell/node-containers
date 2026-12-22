@@ -1,4 +1,4 @@
-import { MultiMap, BiMap, Counter } from '@nodejs/structures/multimap';
+import { MultiMap, SetMultiMap, BiMap, Counter } from '@nodejs/structures/multimap';
 
 const routes = new MultiMap<string, string>();
 routes.add('GET', '/a').add('GET', '/b').add('POST', '/a');
@@ -16,6 +16,7 @@ for (const [method, path] of routes) {
 }
 const mKeys: string[] = [...routes.keys()];
 const mValues: string[] = [...routes.values()];
+const mValuesOf: string[] = [...routes.valuesOf('GET')];
 const mEntries: [string, string][] = [...routes.entries()];
 routes.forEach(function(value, key, multiMap) {
   const v: string = value;
@@ -27,6 +28,36 @@ const mTag: 'MultiMap' = routes[Symbol.toStringTag];
 routes.clear();
 const fromPairs = MultiMap.from([['a', 1], ['a', 2]] as const);
 const fromValues: (1 | 2)[] = fromPairs.get('a');
+
+const listeners = new SetMultiMap<string, () => void>();
+const listener = () => {};
+listeners.add('open', listener).add('open', listener);
+const lSet: Set<() => void> = listeners.get('open');
+const lSize: number = listeners.size;
+const lKeyCount: number = listeners.keyCount;
+const lCount: number = listeners.count('open');
+const lHas: boolean = listeners.has('open');
+const lHasPair: boolean = listeners.has('open', listener);
+for (const fn of listeners.valuesOf('open')) fn();
+for (const [name, fn] of listeners) {
+  const n: string = name;
+  fn();
+}
+const lKeys: string[] = [...listeners.keys()];
+const lValues: (() => void)[] = [...listeners.values()];
+const lEntries: [string, () => void][] = [...listeners.entries()];
+listeners.forEach(function(value, key, setMultiMap) {
+  const v: () => void = value;
+  const k: string = key;
+  const m: SetMultiMap<string, () => void> = setMultiMap;
+  this.seen++;
+}, { seen: 0 });
+const lDelPair: boolean = listeners.delete('open', listener);
+const lDelKey: boolean = listeners.delete('open');
+const lTag: 'SetMultiMap' = listeners[Symbol.toStringTag];
+listeners.clear();
+const setFromPairs: SetMultiMap<string, number> =
+  SetMultiMap.from([['a', 1], ['a', 2]]);
 
 const users = BiMap.from<string, number>([['alice', 1], ['bob', 2]]);
 users.set('carol', 1).set('dave', 3);
@@ -85,6 +116,8 @@ empty.add(1);
 
 // @ts-expect-error: values are strings
 routes.add('GET', 1);
+// @ts-expect-error: values are functions
+listeners.add('open', 1);
 // @ts-expect-error: inverse keys are numbers
 inverse.get('alice');
 // @ts-expect-error: count is a number

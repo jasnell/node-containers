@@ -51,9 +51,70 @@ export class MultiMap<K = unknown, V = unknown> implements Iterable<[K, V]> {
   keys(): IteratorObject<K, BuiltinIteratorReturn, unknown>;
   /** The values, grouped by key. */
   values(): IteratorObject<V, BuiltinIteratorReturn, unknown>;
+  /**
+   * The values of `key`, in the order they were added, without copying them.
+   * The iterator is live, and ends when `key` is removed.
+   */
+  valuesOf(key: K): IteratorObject<V, BuiltinIteratorReturn, unknown>;
   /** The same function as `entries()`. */
   [Symbol.iterator](): IteratorObject<[K, V], BuiltinIteratorReturn, unknown>;
   readonly [Symbol.toStringTag]: 'MultiMap';
+}
+
+/**
+ * A map from each key to a set of values. The values of a key are kept in
+ * the order they were added, and a key has each value at most once.
+ */
+export class SetMultiMap<K = unknown, V = unknown> implements Iterable<[K, V]> {
+  /** Creates an empty multimap. */
+  constructor();
+
+  /** Creates a multimap and adds each `[key, value]` pair of `iterable` to it. */
+  static from<K, V>(iterable: Iterable<readonly [K, V]>): SetMultiMap<K, V>;
+
+  /** The number of `[key, value]` pairs. */
+  readonly size: number;
+  /** The number of distinct keys. */
+  readonly keyCount: number;
+
+  /** Adds `value` to the values of `key`, unless `key` already has it. */
+  add(key: K, value: V): this;
+  /** Removes all keys and values. */
+  clear(): void;
+  /** The number of values of `key`. */
+  count(key: K): number;
+  /** Removes `key` and all its values. Returns whether anything was removed. */
+  delete(key: K): boolean;
+  /**
+   * Removes `value` from the values of `key`, and removes `key` when it has
+   * no values left. Returns whether anything was removed.
+   */
+  delete(key: K, value: V): boolean;
+  /** The `[key, value]` pairs, grouped by key. */
+  entries(): IteratorObject<[K, V], BuiltinIteratorReturn, unknown>;
+  /** Calls `callback` for each `[key, value]` pair. */
+  forEach<This = undefined>(
+    callback: (this: This, value: V, key: K, setMultiMap: SetMultiMap<K, V>) => void,
+    thisArg?: This,
+  ): void;
+  /** A new `Set` of the values of `key`, in the order they were added. It is empty when `key` has no values. */
+  get(key: K): Set<V>;
+  /** Whether `key` has any values. */
+  has(key: K): boolean;
+  /** Whether `value` is one of the values of `key`. */
+  has(key: K, value: V): boolean;
+  /** The distinct keys. */
+  keys(): IteratorObject<K, BuiltinIteratorReturn, unknown>;
+  /** The values, grouped by key. */
+  values(): IteratorObject<V, BuiltinIteratorReturn, unknown>;
+  /**
+   * The values of `key`, in the order they were added, without copying them.
+   * The iterator is live, and ends when `key` is removed.
+   */
+  valuesOf(key: K): IteratorObject<V, BuiltinIteratorReturn, unknown>;
+  /** The same function as `entries()`. */
+  [Symbol.iterator](): IteratorObject<[K, V], BuiltinIteratorReturn, unknown>;
+  readonly [Symbol.toStringTag]: 'SetMultiMap';
 }
 
 /**
