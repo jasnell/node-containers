@@ -516,3 +516,16 @@ for (const Ring of [RingBuffer, Float64RingBuffer]) {
     assert.deepStrictEqual([...window], model);
   }
 }
+
+{
+  // The error of set() has the index that was passed.
+  for (const Class of [RingBuffer, Float64RingBuffer]) {
+    const ring = Class.from([1, 2]);
+    assert.throws(() => ring.set(-5, 0), {
+      code: 'ERR_OUT_OF_RANGE',
+      message: /Received -5$/,
+    });
+    ring.set(-2, 3);
+    assert.deepStrictEqual(ring.toArray(), [3, 2]);
+  }
+}

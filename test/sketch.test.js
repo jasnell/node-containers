@@ -328,3 +328,18 @@ const invalidKeys = [undefined, null, true, {}, Symbol('s')];
                      '[object CountMinSketch]');
   assert.strictEqual(sketch[Symbol.iterator], undefined);
 }
+
+{
+  // CountMinSketch.fromUint8Array() rejects counts that cannot occur.
+  const bytes = new CountMinSketch({ width: 2, depth: 1 }).toUint8Array();
+  const view = new DataView(bytes.buffer);
+  for (const offset of [16, 24, 32]) {  // The total and the two counters
+    for (const value of [NaN, -1]) {
+      view.setFloat64(offset, value, true);
+      assert.throws(() => CountMinSketch.fromUint8Array(bytes),
+                    { code: 'ERR_INVALID_ARG_VALUE' });
+    }
+    view.setFloat64(offset, 0, true);
+  }
+  assert.strictEqual(CountMinSketch.fromUint8Array(bytes).total, 0);
+}

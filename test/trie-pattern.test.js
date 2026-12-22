@@ -816,3 +816,23 @@ for (let seed = 1; seed <= 20; seed++) {
   randomCheck('path', '/', seed, 'ascii');
   randomCheck('custom', '.', seed, 'ascii');
 }
+
+{
+  // In MQTT syntax, a pattern that starts with a wildcard does not match a
+  // topic that starts with '$'.
+  const trie = new PatternTrie([
+    ['#', 1], ['+/uptime', 2], ['$SYS/#', 3], ['$SYS/+', 4],
+  ], { syntax: 'mqtt' });
+  assert.deepStrictEqual(trie.matchAll('$SYS/uptime'),
+                         [['$SYS/+', 4], ['$SYS/#', 3]]);
+  assert.strictEqual(trie.match('$SYS/uptime'), 4);
+  assert.deepStrictEqual({ ...trie.lookup('$SYS/a/b').params }, { '#': 'a/b' });
+  assert.strictEqual(trie.match('$SYS'), 3);
+  assert.strictEqual(trie.match('$other/uptime'), undefined);
+  assert.strictEqual(trie.match('$other', undefined, (value) => value), undefined);
+  assert.deepStrictEqual(trie.matchAll('$other'), []);
+  // Only at the start of the topic.
+  assert.strictEqual(trie.match('a/$SYS'), 1);
+  // Other syntaxes have no such rule.
+  assert.strictEqual(new PatternTrie([['*', 1]]).match('$a'), 1);
+}

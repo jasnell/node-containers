@@ -208,3 +208,63 @@ const { ObjectPool } = require('@nodejs/structures/pool');
   assert.strictEqual(inspect({ a: { b: pool } }, { depth: 1 }),
                      '{ a: { b: [ObjectPool] } }');
 }
+
+{
+  // reset can use the pool: releasing an object releases the objects it holds.
+  for (const checks of ['none', 'release']) {
+    const pool = new ObjectPool({
+      create: () => ({ child: null }),
+      reset(object) {
+        const { child } = object;
+        object.child = null;
+        if (child !== null) pool.release(child);
+      },
+      checks,
+    });
+    const parent = pool.acquire();
+    const child = pool.acquire();
+    parent.child = child;
+    assert.strictEqual(pool.release(parent), true);
+    assert.strictEqual(pool.size, 2);
+    assert.strictEqual(pool.acquire(), parent);
+    assert.strictEqual(pool.acquire(), child);
+    assert.strictEqual(pool.size, 0);
+  }
+
+  // The object is dropped if reset fills the pool.
+  const full = new ObjectPool({
+    create: () => ({}),
+    reset(object) { if (object.other) full.release(object.other); },
+    max: 1,
+  });
+  const other = {};
+  assert.strictEqual(full.release({ other }), false);
+  assert.strictEqual(full.size, 1);
+  assert.strictEqual(full.acquire(), other);
+
+  // reset can acquire an object.
+  const taking = new ObjectPool({
+    create: () => ({}),
+    reset(object) { if (object.take) taking.acquire(); },
+  });
+  const last = { take: true };
+  taking.release({});
+  taking.release(last);
+  assert.strictEqual(taking.size, 1);
+  assert.strictEqual(taking.acquire(), last);
+
+  // With checks, an object that its own reset released is not added twice.
+  let again = true;
+  const twice = new ObjectPool({
+    create: () => ({}),
+    reset(object) {
+      if (again) {
+        again = false;
+        twice.release(object);
+      }
+    },
+    checks: 'release',
+  });
+  assert.throws(() => twice.release({}), { code: 'ERR_INVALID_STATE' });
+  assert.strictEqual(twice.size, 1);
+}

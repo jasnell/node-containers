@@ -676,3 +676,20 @@ class NaiveSieve {
     }
   }
 }
+
+{
+  // inspect() shows up to maxArrayLength entries.
+  for (const Class of [LRUCache, SieveCache]) {
+    const cache = new Class({ capacity: 200 });
+    for (let i = 0; i < 200; i++) cache.set(i, i);
+    const first = Class === LRUCache ? 199 : 0;
+    assert.strictEqual(
+      inspect(cache, { maxArrayLength: 1 }),
+      `${Class.name}(200) { ${first} => ${first}, ... 199 more items }`);
+    assert.match(inspect(cache), /, \.\.\. 100 more items }$/);
+    assert.match(inspect(cache, { maxArrayLength: 199 }), /, \.\.\. 1 more item }$/);
+    assert.strictEqual(inspect(cache, { maxArrayLength: 0 }),
+                       `${Class.name}(200) { ... 200 more items }`);
+    assert.doesNotMatch(inspect(cache, { maxArrayLength: null }), /more item/);
+  }
+}

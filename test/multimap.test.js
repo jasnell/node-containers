@@ -520,3 +520,17 @@ function random(n) {
   assert.strictEqual(inspect({ a: { b: counter } }, { depth: 1 }),
                      '{ a: { b: [Counter] } }');
 }
+
+{
+  // As in a Map, a key of -0 is stored as 0.
+  const multiMap = new MultiMap().add(-0, -0);
+  assert.deepStrictEqual([...multiMap.keys()], [0]);
+  assert.deepStrictEqual([...multiMap], [[0, -0]]);
+  const biMap = new BiMap().set(-0, 'a');
+  assert.strictEqual(biMap.getKey('a'), 0);
+  assert.deepStrictEqual([...biMap], [[0, 'a']]);
+  assert.deepStrictEqual([...biMap.inverse()], [['a', 0]]);
+  biMap.inverse().set('b', -0);
+  biMap.inverse().set(-0, 'c');
+  assert.strictEqual(biMap.get('c'), 0);
+}

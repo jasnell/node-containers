@@ -318,3 +318,27 @@ async function main() {
 }
 
 main().then(common.mustCall());
+
+{
+  // Aborting a signal that waiters share removes exactly those waiters, whether
+  // or not they are at the front.
+  const channel = new Channel();
+  const first = new AbortController();
+  const second = new AbortController();
+  const waiters = [];
+  for (let i = 0; i < 6; i++) {
+    const { signal } = i % 2 === 0 ? first : second;
+    waiters.push(channel.receive({ signal }));
+  }
+  second.abort();
+  const last = channel.receive();
+  first.abort();
+  assert.strictEqual(channel.trySend('value'), true);
+  assert.strictEqual(channel.trySend('other'), false);
+  Promise.all([
+    ...waiters.map((promise) => assert.rejects(promise, { name: 'AbortError' })),
+    last.then((result) => {
+      assert.deepStrictEqual(result, { value: 'value', done: false });
+    }),
+  ]).then(common.mustCall());
+}

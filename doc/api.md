@@ -3025,7 +3025,8 @@ The maximum number of idle objects the pool keeps.
 
 Returns `object` to the pool. When the pool holds fewer than `max` idle
 objects, calls `reset(object)` and keeps the object. Otherwise drops the
-object without calling `reset`.
+object without calling `reset`. `reset` can use the pool, for example to release
+objects that `object` holds. If that fills the pool, `object` is dropped.
 
 The pool does not check that `object` was acquired from it.
 
@@ -4485,7 +4486,8 @@ stands for whole segments:
   none, so `'sport/#'` matches `'sport'`, `'sport/'` and
   `'sport/tennis/player1'`. `+` and `#` can only be whole levels. Captures are
   keyed `'0'`, `'1'` and so on for `+`, and `'#'` for `#`. A `#` that matches
-  no levels captures `undefined`.
+  no levels captures `undefined`. A pattern that starts with a wildcard does not
+  match a path that starts with `$`, such as `'$SYS/uptime'`.
 
 For any other syntax, such as one with parameters that must match a regular
 expression or several parameters in one segment, give the trie a function

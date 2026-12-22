@@ -3,6 +3,8 @@
 const common = require('./common');
 const assert = require('node:assert');
 const { inspect } = require('node:util');
+const { setFlagsFromString } = require('node:v8');
+const { runInNewContext } = require('node:vm');
 
 const {
   PersistentMap,
@@ -410,4 +412,25 @@ const sortKey = (a, b) => (String(a) < String(b) ? -1 : 1);
   assert.strictEqual(inspect(PersistentSet.from([1])), 'PersistentSet(1) { 1 }');
   assert.strictEqual(inspect(new PersistentSetBuilder()),
                      'PersistentSetBuilder(0) {}');
+}
+
+{
+  // A lookup does not keep a map or a set alive.
+  setFlagsFromString('--expose-gc');
+  const gc = runInNewContext('gc');
+  const refs = [];
+  (() => {
+    const map = PersistentMap.from([['a', {}], ['b', {}]]);
+    refs.push(new WeakRef(map.get('a')));
+    const builder = map.asMutable();
+    refs.push(new WeakRef(builder.get('b')));
+    const value = {};
+    PersistentSet.from([value]).has(value);
+    refs.push(new WeakRef(value));
+  })();
+  // A WeakRef keeps its target alive until the end of the current job.
+  setImmediate(common.mustCall(() => {
+    gc();
+    for (const ref of refs) assert.strictEqual(ref.deref(), undefined);
+  }));
 }

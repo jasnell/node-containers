@@ -3,6 +3,8 @@
 const common = require('./common');
 const assert = require('node:assert');
 const { inspect } = require('node:util');
+const { setFlagsFromString } = require('node:v8');
+const { runInNewContext } = require('node:vm');
 
 const { SortedMap, SortedSet } = require('@nodejs/structures/sortedmap');
 
@@ -622,4 +624,31 @@ for (const Class of [SortedMap, SortedSet]) {
   assert.strictEqual(map.has(3), true);
   assert.strictEqual(map.get(3), undefined);
   assert.deepStrictEqual(map.last(), [3, undefined]);
+}
+
+{
+  // clear() releases the values, whatever was called before it.
+  setFlagsFromString('--expose-gc');
+  const gc = runInNewContext('gc');
+  const compare = (a, b) => a - b;
+  const maps = [];
+  const refs = [undefined, compare].map((compare) => {
+    const map = new SortedMap(undefined, { compare });
+    for (let i = 0; i < 1000; i++) map.set(i, { i });
+    map.delete(500);
+    const ref = new WeakRef(map.at(10)[1]);
+    map.has(10);
+    map.clear();
+    // The map itself stays alive.
+    maps.push(map);
+    return ref;
+  });
+  process.on('exit', () => {
+    for (const map of maps) assert.strictEqual(map.size, 0);
+  });
+  // A WeakRef keeps its target alive until the end of the current job.
+  setImmediate(common.mustCall(() => {
+    gc();
+    for (const ref of refs) assert.strictEqual(ref.deref(), undefined);
+  }));
 }

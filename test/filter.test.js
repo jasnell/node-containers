@@ -368,3 +368,19 @@ for (const Filter of [BloomFilter, CountingBloomFilter]) {
                      '[object BinaryFuseFilter]');
   assert.strictEqual(inspect(filter), `BinaryFuseFilter { size: ${n} }`);
 }
+
+{
+  // Small filters have about the false positive rate that they were created
+  // for. The hashes are deterministic, so the counts are too.
+  const options = { expectedItems: 10, falsePositiveRate: 1e-4 };
+  for (const Class of [BloomFilter, CountingBloomFilter]) {
+    let falsePositives = 0;
+    for (let seed = 0; seed < 100; seed++) {
+      const filter = new Class({ ...options, seed });
+      for (let i = 0; i < 10; i++) filter.add(i);
+      for (let i = 0; i < 5000; i++) if (filter.has(1000 + i)) falsePositives++;
+    }
+    // 50 are expected of 500,000.
+    assert.ok(falsePositives < 150, `${falsePositives} false positives`);
+  }
+}
