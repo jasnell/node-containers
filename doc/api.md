@@ -1232,7 +1232,8 @@ results.
 * Returns: {boolean} Whether an interval was removed.
 
 Removes the interval from `low` to `high` whose value is the same as `value`.
-When there are several, removes the one that was added first.
+When there are several, removes the one that was added first. Finding it
+takes time in proportion to the number of intervals from `low` to `high`.
 
 #### `intervalTree.entries()`
 
@@ -1259,7 +1260,8 @@ Calls `callback` for each interval, in order.
 * Returns: {boolean}
 
 Returns whether the tree holds the interval from `low` to `high` with a value
-that is the same as `value`.
+that is the same as `value`. With `value`, this takes time in proportion to
+the number of intervals from `low` to `high`.
 
 #### `intervalTree.keys()`
 
@@ -3160,7 +3162,9 @@ Removes all keys and values.
 With only `key`, removes `key` and all its values. With `value`, removes the
 first (oldest) occurrence of `value` from the values of `key`, and removes
 `key` when it has no values left. Passing `undefined` as `value` removes an
-`undefined` value.
+`undefined` value. Removing a value takes time in proportion to the number of
+values of `key`; when keys have many values that are removed one at a time,
+use a [`SetMultiMap`][] instead.
 
 #### `multiMap.entries()`
 
@@ -3195,7 +3199,8 @@ inspect the values of a key without copying them.
 * Returns: {boolean}
 
 With only `key`, returns whether `key` has any values. With `value`, returns
-whether `value` is one of the values of `key`.
+whether `value` is one of the values of `key`, in time in proportion to the
+number of values of `key`.
 
 #### `multiMap.keyCount`
 

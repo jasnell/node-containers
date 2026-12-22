@@ -342,3 +342,66 @@ main().then(common.mustCall());
     }),
   ]).then(common.mustCall());
 }
+
+{
+  // Waiters that are aborted in any order leave the others waiting in order.
+  const channel = new Channel();
+  const n = 200;
+  const controllers = Array.from({ length: n }, () => new AbortController());
+  const received = controllers.map(({ signal }) => channel.receive({ signal }));
+  // 7 is prime to 200, so this visits every waiter, out of order.
+  for (let k = 0; k < n; k++) {
+    const i = (k * 7) % n;
+    if (i % 3 !== 0) controllers[i].abort();
+  }
+  const kept = [...controllers.keys()].filter((i) => i % 3 === 0);
+  for (const i of kept) assert.strictEqual(channel.trySend(i), true);
+  // The aborted waiters don't count.
+  assert.strictEqual(channel.trySend('extra'), false);
+  Promise.all(received.map((promise, i) => (i % 3 === 0 ? promise :
+    assert.rejects(promise, { name: 'AbortError' }))))
+    .then(common.mustCall((results) => {
+      assert.deepStrictEqual(results.filter((result, i) => i % 3 === 0),
+                             kept.map((value) => ({ value, done: false })));
+    }));
+}
+
+{
+  // The same for senders.
+  const channel = new Channel();
+  const n = 200;
+  const controllers = Array.from({ length: n }, () => new AbortController());
+  const sent = controllers.map(({ signal }, i) => channel.send(i, { signal }));
+  for (let k = n - 1; k >= 0; k--) {
+    const i = (k * 7) % n;
+    if (i % 3 !== 0) controllers[i].abort();
+  }
+  const kept = [...controllers.keys()].filter((i) => i % 3 === 0);
+  for (const i of kept) {
+    assert.deepStrictEqual(channel.tryReceive(), { value: i, done: false });
+  }
+  assert.strictEqual(channel.tryReceive(), null);
+  Promise.all(sent.map((promise, i) => (i % 3 === 0 ? promise :
+    assert.rejects(promise, { name: 'AbortError' })))).then(common.mustCall());
+}
+
+{
+  // Receivers of an idle channel that are aborted, last first, don't stop it
+  // from working.
+  const channel = new Channel();
+  const rounds = [];
+  for (let round = 0; round < 20; round++) {
+    const controllers = Array.from({ length: 50 }, () => new AbortController());
+    for (const { signal } of controllers) {
+      rounds.push(assert.rejects(channel.receive({ signal }),
+                                 { name: 'AbortError' }));
+    }
+    for (let i = controllers.length - 1; i >= 0; i--) controllers[i].abort();
+    assert.strictEqual(channel.trySend('none'), false);
+  }
+  const last = channel.receive();
+  assert.strictEqual(channel.trySend('value'), true);
+  Promise.all([...rounds, last]).then(common.mustCall((results) => {
+    assert.deepStrictEqual(results.at(-1), { value: 'value', done: false });
+  }));
+}

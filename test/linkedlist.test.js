@@ -360,3 +360,30 @@ const invalidHandle = { code: 'ERR_INVALID_ARG_VALUE' };
   assert.strictEqual(list.has(list.last), true);
   assert.strictEqual(list.get(list.last), undefined);
 }
+
+{
+  // clear() after a large list: the handles from before it stay invalid when
+  // their slots are used again, and the list works as a new one.
+  const list = new LinkedList();
+  const old = [];
+  for (let i = 0; i < 1000; i++) old.push(list.push(i));
+  for (let i = 0; i < 1000; i += 2) list.remove(old[i]);
+  list.clear();
+  assert.strictEqual(list.size, 0);
+  const fresh = [];
+  for (let i = 1; i <= 1500; i++) fresh.push(list.push(-i));
+  for (const handle of old) {
+    assert.strictEqual(list.has(handle), false);
+    assert.strictEqual(list.get(handle), undefined);
+  }
+  assert.strictEqual(new Set([...old, ...fresh]).size,
+                     old.length + fresh.length);
+  assert.deepStrictEqual(list.toArray(), fresh.map((handle, i) => -i - 1));
+  assert.deepStrictEqual([...list.keys()], fresh);
+  for (let round = 0; round < 3; round++) {
+    list.clear();
+    const handle = list.push(round);
+    assert.deepStrictEqual([...list.keys()], [handle]);
+    assert.strictEqual(fresh.includes(handle), false);
+  }
+}

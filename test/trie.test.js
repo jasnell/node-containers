@@ -448,3 +448,33 @@ for (const Class of [Trie, FrozenTrie]) {
     assert.deepStrictEqual([...trie], []);
   }
 }
+
+{
+  // A node with many children, which are added and removed in any order.
+  const trie = new Trie();
+  const map = new Map();
+  let seed = 5;
+  const random = (n) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed % n;
+  };
+  for (let i = 0; i < 4000; i++) {
+    const key = String.fromCharCode(0x100 + random(600)) +
+      (random(2) === 0 ? 'x' : '');
+    if (random(3) === 0) {
+      assert.strictEqual(trie.delete(key), map.delete(key));
+    } else {
+      trie.set(key, i);
+      map.set(key, i);
+    }
+  }
+  check(trie, map, ['', '\u0100', '\u0101x', '\u0400', '\u0400x']);
+  for (const key of [...map.keys()]) {
+    assert.strictEqual(trie.delete(key), true);
+    map.delete(key);
+    if (map.size % 50 === 0) {
+      assert.deepStrictEqual([...trie.keys()], sorted(map.keys()));
+    }
+  }
+  assert.strictEqual(trie.size, 0);
+}
