@@ -74,6 +74,9 @@ The modules share a set of conventions:
 See the [API reference](./doc/api.md), which starts with a guide to choosing a
 structure.
 
+The [samples](./samples/README.md) show each structure used on a realistic
+task.
+
 ## Development
 
 ```sh
