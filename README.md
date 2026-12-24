@@ -27,7 +27,6 @@ package:
 | `@nodejs/structures/range`       | Fenwick, segment and interval trees        |
 | `@nodejs/structures/heap`        | Priority queues                            |
 | `@nodejs/structures/disjointset` | Disjoint sets (union-find)                 |
-| `@nodejs/structures/channel`     | Asynchronous channels                      |
 | `@nodejs/structures/persistent`  | Persistent (immutable) maps and sets       |
 | `@nodejs/structures/sortedmap`   | Sorted maps and sets                       |
 | `@nodejs/structures/linkedlist`  | Doubly linked lists                        |

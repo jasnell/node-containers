@@ -11,7 +11,6 @@ module, loaded from its own subpath, and documented in its own section.
 | `@nodejs/structures/range`       | Fenwick, segment and interval trees        |
 | `@nodejs/structures/heap`        | Priority queues                            |
 | `@nodejs/structures/disjointset` | Disjoint sets (union-find)                 |
-| `@nodejs/structures/channel`     | Asynchronous channels                      |
 | `@nodejs/structures/persistent`  | Persistent (immutable) maps and sets       |
 | `@nodejs/structures/sortedmap`   | Sorted maps and sets                       |
 | `@nodejs/structures/linkedlist`  | Doubly linked lists                        |
@@ -59,7 +58,6 @@ similar problems, and list the guarantees in which they differ.
 | Remove or move items in the middle of a sequence                | [`LinkedList`][]                                                     | An array with `splice()`, or linked objects    |
 | Take items in priority order                                    | [`PriorityQueue`][], [`Float64PriorityQueue`][]                      | An array that is kept sorted                   |
 | Change the priority of queued keys                              | [`IndexedPriorityQueue`][]                                           | Removing and re-adding keys                    |
-| Pass values between asynchronous producers and consumers        | [`Channel`][]                                                        | Arrays of values and of pending promises       |
 | Keep a bounded number of entries, evicting old ones             | [`LRUCache`][], [`SieveCache`][]                                     | A {Map} with hand-written eviction             |
 | Find keys in sorted order, by rank or in a range                | [`SortedMap`][], [`SortedSet`][]                                     | Sorting the keys of a {Map}, or a sorted array |
 | Find string keys by prefix                                      | [`Trie`][], [`FrozenTrie`][]                                         | Calling `startsWith()` on every key            |
@@ -89,15 +87,12 @@ similar problems, and list the guarantees in which they differ.
 | `SlidingWindow` | Back        | Front, when full | Yes            | Always   | Removes the oldest item               |
 | `LinkedList`    | Anywhere    | Anywhere         | No (by handle) | No       | –                                     |
 | `PriorityQueue` | By priority | First in order   | No             | No       | –                                     |
-| `Channel`       | Back        | Front            | No             | Optional | `send()` waits                        |
 
 A [`RingBuffer`][] is the general-purpose choice. A [`SlidingWindow`][] can
 only add at the back, so it skips the checks that a `RingBuffer` needs to grow
 or to remove from either end, and pushing into a full window is faster. A
 [`LinkedList`][] is the only one that removes or moves an item in the middle in
-constant time, through the handle that inserting it returned. A [`Channel`][]
-is asynchronous: producers and consumers wait for each other instead of
-failing.
+constant time, through the handle that inserting it returned.
 
 #### Maps
 
@@ -226,9 +221,8 @@ When a function that a structure calls throws, the structures differ:
   structure in typed arrays. The garbage collector does not need to visit any
   of these, apart from the values of a `LinkedList`.
 * A [`SlidingWindow`][] and a cache hold at most a number of items set when
-  they are created, as do a [`RingBuffer`][] with a `capacity` and a
-  [`Channel`][] with a finite one. A filter or a sketch takes a fixed amount of
-  memory, however many keys are added.
+  they are created, as does a [`RingBuffer`][] with a `capacity`. A filter or a
+  sketch takes a fixed amount of memory, however many keys are added.
 * An expired cache entry stays in the cache, and counts towards its
   `capacity`, until a method is called with its key, it is evicted, or
   `prune()` is called.
@@ -1807,213 +1801,6 @@ The number of keys.
 
 Merges the set that contains `a` with the set that contains `b`. Keys that
 have not been added are added first.
-
-## Channels
-
-The `@nodejs/structures/channel` module provides an asynchronous queue that
-passes values from producers to consumers, with backpressure. A channel
-buffers up to `capacity` values. When the buffer is full, `send()` returns a
-promise that waits until a consumer takes a value. When the buffer is empty,
-`receive()` returns a promise that waits until a producer sends one. Each
-value is received once, and waiting senders and receivers are served in the
-order in which they started waiting.
-
-```mjs
-import { Channel } from '@nodejs/structures/channel';
-
-const jobs = new Channel({ capacity: 16 });
-
-async function worker(name) {
-  for await (const job of jobs) console.log(name, job);
-}
-
-const workers = [worker('a'), worker('b')];
-for (let i = 0; i < 100; i++) await jobs.send(i);
-jobs.close();
-await Promise.all(workers);
-```
-
-```cjs
-const { Channel } = require('@nodejs/structures/channel');
-
-const jobs = new Channel({ capacity: 16 });
-
-async function worker(name) {
-  for await (const job of jobs) console.log(name, job);
-}
-
-(async () => {
-  const workers = [worker('a'), worker('b')];
-  for (let i = 0; i < 100; i++) await jobs.send(i);
-  jobs.close();
-  await Promise.all(workers);
-})();
-```
-
-`receive()` and `tryReceive()` return results of the form `{ value, done }`,
-like an iterator, so that `undefined` can be sent like any other value.
-`done` is `true` once the channel is closed and every buffered value has been
-received.
-
-`trySend()` and `tryReceive()` do the same as `send()` and `receive()` when
-that is possible without waiting, and return at once otherwise. A producer or
-consumer that tries them first, and only awaits when they fail, does not
-wait for a turn of the microtask queue for each value:
-
-```mjs
-import { Channel } from '@nodejs/structures/channel';
-
-const channel = new Channel({ capacity: 1024 });
-
-async function produce() {
-  for (let i = 0; i < 1e6; i++) {
-    if (!channel.trySend(i)) await channel.send(i);
-  }
-  channel.close();
-}
-
-async function consume() {
-  let sum = 0;
-  for (;;) {
-    const { value, done } = channel.tryReceive() ?? await channel.receive();
-    if (done) return sum;
-    sum += value;
-  }
-}
-
-const [, sum] = await Promise.all([produce(), consume()]);
-console.log(sum);
-```
-
-```cjs
-const { Channel } = require('@nodejs/structures/channel');
-
-const channel = new Channel({ capacity: 1024 });
-
-async function produce() {
-  for (let i = 0; i < 1e6; i++) {
-    if (!channel.trySend(i)) await channel.send(i);
-  }
-  channel.close();
-}
-
-async function consume() {
-  let sum = 0;
-  for (;;) {
-    const { value, done } = channel.tryReceive() ?? await channel.receive();
-    if (done) return sum;
-    sum += value;
-  }
-}
-
-Promise.all([produce(), consume()]).then(([, sum]) => console.log(sum));
-```
-
-### Class: `Channel`
-
-An asynchronous first-in, first-out queue with a bounded buffer.
-
-#### `new Channel([options])`
-
-* `options` {Object}
-  * `capacity` {number} The number of values that can be buffered, an integer
-    from `0` to `2 ** 30`, or `Infinity`. With `0`, the channel has no buffer:
-    `send()` waits until a receiver takes the value, and `receive()` waits
-    until a sender offers one. With `Infinity`, `send()` never waits.
-    **Default:** `0`.
-
-#### `channel.capacity`
-
-* Type: {number}
-
-The number of values that can be buffered.
-
-#### `channel.close()`
-
-Closes the channel. Buffered values can still be received; after them,
-waiting and later receivers get `{ value: undefined, done: true }`. Waiting
-senders, whose values have not been buffered, are rejected with an
-[`ERR_INVALID_STATE`][] error, as are later calls to `send()`. Later calls
-to `trySend()` throw it. Calling `close()` on a closed channel does nothing.
-
-#### `channel.closed`
-
-* Type: {boolean}
-
-Whether `close()` or `destroy()` has been called.
-
-#### `channel.destroy([error])`
-
-* `error` {any}
-
-Closes the channel and discards the buffered values. When `error` is not
-`undefined`, waiting and later senders and receivers are rejected with
-`error`, and `trySend()` and `tryReceive()` throw it. Otherwise receivers get
-`{ value: undefined, done: true }` and senders are treated as by `close()`.
-Calling `destroy()` on a destroyed channel does nothing. Calling it on a
-closed channel discards the values that are still buffered.
-
-#### `channel.receive([options])`
-
-* `options` {Object}
-  * `signal` {AbortSignal} Stops waiting when aborted. The receiver is removed
-    from the queue, and the returned promise is rejected with the abort
-    reason.
-* Returns: {Promise} Fulfills with an object:
-  * `value` {any} The value, or `undefined` when `done` is `true`.
-  * `done` {boolean} `true` when the channel is closed and empty.
-
-Receives the next value. If the buffer is empty and no sender is waiting,
-waits until a value is sent. Taking a value from a full buffer lets the
-first waiting sender add its value to the buffer.
-
-#### `channel.send(value[, options])`
-
-* `value` {any}
-* `options` {Object}
-  * `signal` {AbortSignal} Stops waiting when aborted. The sender is removed
-    from the queue, its value is not sent, and the returned promise is
-    rejected with the abort reason.
-* Returns: {Promise} Fulfills with `undefined` once `value` has been handed
-  to a receiver or buffered.
-
-Sends `value`. If a receiver is waiting, `value` is handed to it. Otherwise,
-if the buffer has room, `value` is buffered. Otherwise the returned promise
-waits until a receiver makes room. The promise is rejected if the channel is
-closed before then.
-
-#### `channel.size`
-
-* Type: {number}
-
-The number of buffered values.
-
-#### `channel.tryReceive()`
-
-* Returns: {Object|null} An object with the same `value` and `done`
-  properties as the result of `receive()`, or `null` when the channel is open
-  and no value is available.
-
-Receives the next value if that can be done without waiting.
-
-#### `channel.trySend(value)`
-
-* `value` {any}
-* Returns: {boolean} Whether `value` was sent.
-
-Sends `value` if that can be done without waiting: when a receiver is
-waiting or the buffer has room. Throws an [`ERR_INVALID_STATE`][] error if
-the channel is closed.
-
-#### `channel[Symbol.asyncIterator]()`
-
-* Returns: {AsyncIterator}
-
-Returns an async iterator whose `next()` method calls `receive()`, so that
-the channel can be consumed with `for await`. The loop ends when the channel
-is closed and empty, and throws the error passed to `destroy()`. Breaking out
-of the loop does not close the channel. Several loops over the same channel
-share its values, each value going to one of them.
 
 ## Persistent maps and sets
 
@@ -4946,7 +4733,6 @@ parameter with `names` and a `pattern` with a group for each, such as
 [`BinaryFuseFilter`]: #class-binaryfusefilter
 [`BitSet`]: #class-bitset
 [`BloomFilter`]: #class-bloomfilter
-[`Channel`]: #class-channel
 [`CountMinSketch`]: #class-countminsketch
 [`Counter`]: #class-counter
 [`CountingBloomFilter`]: #class-countingbloomfilter

@@ -40,10 +40,6 @@ const errorCases = [
 
 // [validator, ...arguments], with the arguments as source text.
 const validatorCases = [
-  ['validateAbortSignal', 'undefined', "'signal'"],
-  ['validateAbortSignal', '{ aborted: false }', "'signal'"],
-  ['validateAbortSignal', 'null', "'signal'"],
-  ['validateAbortSignal', '{}', "'signal'"],
   ['validateArray', '[]', "'a'"],
   ['validateArray', '{}', "'a'"],
   ['validateFunction', '() => {}', "'fn'"],

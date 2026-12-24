@@ -23,7 +23,6 @@ node samples/cache-memoize.mjs
 | [`heap-shortest-paths.mjs`](./heap-shortest-paths.mjs)                 | `IndexedPriorityQueue`                  | Dijkstra's algorithm with priorities lowered in place           |
 | [`heap-top-k.mjs`](./heap-top-k.mjs)                                   | `Float64PriorityQueue`, `PriorityQueue` | The _k_ largest of a stream, and jobs by deadline               |
 | [`disjointset-groups.mjs`](./disjointset-groups.mjs)                   | `KeyedDisjointSet`, `DisjointSet`       | Merging accounts that share emails, and counting islands        |
-| [`channel-workers.mjs`](./channel-workers.mjs)                         | `Channel`                               | A producer and workers with backpressure, and aborting a wait   |
 | [`persistent-undo.mjs`](./persistent-undo.mjs)                         | `PersistentMap`                         | Undo and redo with versions that share their entries            |
 | [`sortedmap-time-series.mjs`](./sortedmap-time-series.mjs)             | `SortedMap`                             | Time ranges, the latest at a time, and expiring old entries     |
 | [`sortedmap-order-book.mjs`](./sortedmap-order-book.mjs)               | `SortedMap`                             | A comparator for descending order, and changing while iterating |
