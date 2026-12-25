@@ -231,9 +231,22 @@ When a function that a structure calls throws, the structures differ:
 
 Filters and sketches can be serialized with `toUint8Array()` and recreated
 with `fromUint8Array()`. Filters and sketches with the same parameters can be
-merged with `merge()`, except a [`BinaryFuseFilter`][]. The hashes of filters
-and sketches are not cryptographic: with the default `seed`, someone who
-controls the keys can choose keys that collide.
+merged with `merge()`, except a [`BinaryFuseFilter`][]. The serialized bytes do
+not depend on the platform or on the version of Node.js.
+
+#### Untrusted keys
+
+Keys are hashed with [SipHash][]-1-3. [`PersistentMap`][] and
+[`PersistentSet`][] use random keys for it that are chosen for each process, so
+that someone who controls the keys of a map can't make them collide to slow it
+down.
+
+Filters and sketches use their `seed` as the key, so that they can be merged
+and used in other processes. With the default `seed`, someone who controls the
+keys can choose ones that collide. A secret, random `seed` makes that harder,
+but it has only 32 bits, so someone who can see the serialized bytes, or many
+results, can find it by trying every `seed`. A [`BinaryFuseFilter`][] has no
+`seed`.
 
 ## Ring buffers
 
@@ -1881,9 +1894,9 @@ Maps and sets can't change, so their iterators are never affected by
 updates. They iterate in an order that is determined by the hashes of the
 keys, not in insertion order. The order is the same for every iteration of
 a given map, but it is otherwise unspecified, and it can differ between
-processes, because the hashes of strings and numbers use a random seed. Two
-maps with the same keys usually, but not always, iterate in the same order.
-Builders can't be iterated; call `freeze()` first.
+processes, because hashes depend on random numbers. Two maps with the same
+keys usually, but not always, iterate in the same order. Builders can't be
+iterated; call `freeze()` first.
 
 ### Class: `PersistentMap`
 
@@ -3632,12 +3645,11 @@ of bits per key whatever the size of the keys. Use a filter in front of an
 expensive lookup, such as a disk read, a network request or a database
 query, to skip the lookup for most keys that are not there.
 
-Keys are strings, numbers, bigints or {ArrayBufferView}s. Strings are hashed
-by their UTF-16 code units, and views by their bytes. Numbers are compared
-with the [SameValueZero][] algorithm, so `-0` and `0` are the same key and
-`NaN` is one key. Keys of different types are different keys, so `1`, `1n`,
-`'1'` and `new Uint8Array([1])` are four keys. Any other key throws
-[`ERR_INVALID_ARG_TYPE`][].
+Keys are strings, numbers, bigints or {ArrayBufferView}s. Views are hashed by
+their bytes. Numbers are compared with the [SameValueZero][] algorithm, so `-0`
+and `0` are the same key and `NaN` is one key. Keys of different types are
+different keys, so `1`, `1n`, `'1'` and `new Uint8Array([1])` are four keys. Any
+other key throws [`ERR_INVALID_ARG_TYPE`][].
 
 Filters are not iterable and have no `size` property for the number of
 keys added, because they do not store the keys, only bits derived from
@@ -3688,10 +3700,10 @@ const copy = BinaryFuseFilter.fromUint8Array(bytes);
 console.log(copy.has('10.0.0.7')); // true
 ```
 
-The hash functions are not cryptographic. With the default seed, anyone who
-knows the keys can predict which bits they set, so someone who controls the
-keys can choose keys that are false positives. Use a random `seed` when
-that matters.
+With the default seed, anyone who knows the keys can predict which bits they
+set, so someone who controls the keys can choose keys that are false
+positives. Use a secret, random `seed` when that matters, but see
+[Untrusted keys][] for its limits.
 
 ### Class: `BinaryFuseFilter`
 
@@ -4724,8 +4736,10 @@ parameter with `names` and a `pattern` with a group for each, such as
 [Pattern syntax functions]: #pattern-syntax-functions
 [SIEVE]: https://www.usenix.org/conference/nsdi24/presentation/zhang-yazhuo
 [SameValueZero]: https://tc39.es/ecma262/#sec-samevaluezero
+[SipHash]: https://en.wikipedia.org/wiki/SipHash
 [Sorted map ordering]: #sorted-map-ordering
 [Sorted map ranges and iteration]: #sorted-map-ranges-and-iteration
+[Untrusted keys]: #untrusted-keys
 [`Array.prototype.at()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/at
 [`Array.prototype.sort()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort
 [`BiMap`]: #class-bimap
