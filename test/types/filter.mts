@@ -11,7 +11,7 @@ const chained: BloomFilter = seen.add('https://example.com/').add(1).add(1n)
   .add(new Uint8Array([1])).add(new DataView(new ArrayBuffer(4)))
   .add(Buffer.from('x'));
 const probably: boolean = seen.has('https://example.org/');
-const bits: number = explicit.bits + explicit.hashes + explicit.seed;
+const bits: number = explicit.bits + explicit.hashes + (explicit.seed ?? 0);
 const estimate: number = seen.estimateSize();
 seen.merge(new BloomFilter({ expectedItems: 1e6 }));
 const bytes: Uint8Array = seen.toUint8Array();
@@ -23,7 +23,8 @@ const counting = new CountingBloomFilter({ expectedItems: 100 });
 const counting2 = new CountingBloomFilter({ counters: 256, hashes: 4 });
 counting.add('a').add(2);
 const removed: boolean = counting.delete('a');
-const counters: number = counting2.counters + counting2.hashes + counting2.seed;
+const counters: number = counting2.counters + counting2.hashes +
+  (counting2.seed ?? 0);
 counting.merge(counting).clear();
 CountingBloomFilter.fromUint8Array(counting.toUint8Array()).has(2n);
 
@@ -32,7 +33,16 @@ const blocked = BinaryFuseFilter.from(keys);
 const size: number = blocked.size;
 const fuse = BinaryFuseFilter.fromUint8Array(blocked.toUint8Array());
 const hit: boolean = fuse.has('10.0.0.7');
-BinaryFuseFilter.from(new Set(['a', 'b']));
+BinaryFuseFilter.from(new Set(['a', 'b']), { seed: 3 });
+
+const secret = new Uint8Array(16);
+const keyed = new BloomFilter({ expectedItems: 10, secret });
+BloomFilter.fromUint8Array(keyed.toUint8Array(), { secret: secret.buffer });
+new CountingBloomFilter({ counters: 8, hashes: 1, secret: Buffer.alloc(16) });
+BinaryFuseFilter.fromUint8Array(
+  BinaryFuseFilter.from(['a'], { secret }).toUint8Array(), { secret });
+// @ts-expect-error: a secret is not a string.
+new BloomFilter({ expectedItems: 10, secret: 'secret' });
 
 // @ts-expect-error: options are required.
 new BloomFilter();

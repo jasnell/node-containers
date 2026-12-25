@@ -3,7 +3,7 @@
 const assert = require('node:assert');
 const buffer = require('node:buffer');
 const { test } = require('node:test');
-const { hashKey, hashes } = require('../lib/internal/hash');
+const { createKeys, hashKey, hashes } = require('../lib/internal/hash');
 const { sipHash } = require('../lib/internal/siphash');
 
 function toBigInt([low, high]) {
@@ -17,7 +17,7 @@ function jsSipHash(input, key) {
 }
 
 function hash(key, seed) {
-  hashKey(key, seed);
+  hashKey(key, createKeys({ seed }));
   return toBigInt(hashes);
 }
 

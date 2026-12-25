@@ -23,9 +23,9 @@ const freq: number = hits.estimate('10.0.0.1');
 const keys: SketchKey[] = [1, 2n, 'three', new Float64Array([4])];
 for (const key of keys) sized.add(key);
 
-const shape: number = sized.width * sized.depth + sized.seed + sized.total;
+const shape: number = sized.width * sized.depth + (sized.seed ?? 0) + sized.total;
 const update: CountMinSketchUpdate = onlyDelta.update;
-const p: number = precise.precision + precise.seed;
+const p: number = precise.precision + (precise.seed ?? 0);
 visitors.merge(new HyperLogLog()).clear();
 sized.merge(CountMinSketch.fromUint8Array(sized.toUint8Array())).clear();
 const restored: HyperLogLog = HyperLogLog.fromUint8Array(visitors.toUint8Array());
@@ -48,3 +48,10 @@ hits.total = 0;
 visitors.merge(hits);
 
 void [sizedDefaultDepth, distinct, freq, shape, update, p, tags];
+
+const secret = new Uint8Array(16);
+HyperLogLog.fromUint8Array(new HyperLogLog({ secret }).toUint8Array(),
+                           { secret });
+CountMinSketch.fromUint8Array(
+  new CountMinSketch({ width: 8, secret }).toUint8Array(),
+  { secret: Buffer.from(secret) });

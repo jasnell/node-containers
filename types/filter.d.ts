@@ -5,8 +5,7 @@
  */
 
 /**
- * A key of a filter. Strings are hashed by their UTF-16 code units and views
- * by their bytes. Numbers are compared with SameValueZero, and keys of
+ * A key of a filter. Views are hashed by their bytes. Numbers are compared with SameValueZero, and keys of
  * different types are different keys.
  */
 export type FilterKey = string | number | bigint | ArrayBufferView;
@@ -17,6 +16,20 @@ interface FilterSeedOption {
    * @default 0
    */
   seed?: number;
+  /**
+   * A secret key of 16 bytes for the hash functions, instead of `seed`. It is
+   * not part of the serialized bytes.
+   */
+  secret?: ArrayBufferLike | NodeJS.TypedArray;
+}
+
+/** Options for `BinaryFuseFilter.from()`. */
+export interface BinaryFuseFilterOptions extends FilterSeedOption {}
+
+/** Options for `fromUint8Array()`. */
+export interface FilterFromOptions {
+  /** The secret of the filter. Required if it was created with one. */
+  secret?: ArrayBufferLike | NodeJS.TypedArray;
 }
 
 /** Sizes a {@link BloomFilter} for an expected number of keys. */
@@ -102,16 +115,21 @@ export class BinaryFuseFilter {
    * Builds a filter. Duplicate keys are allowed, and building the same keys
    * gives the same filter.
    */
-  static from(iterable: Iterable<FilterKey>): BinaryFuseFilter;
+  static from(
+    iterable: Iterable<FilterKey>,
+    options?: BinaryFuseFilterOptions,
+  ): BinaryFuseFilter;
 
   /**
    * Creates a filter from the result of `toUint8Array()`. Throws
    * `ERR_INVALID_ARG_VALUE` if `bytes` is not a serialized `BinaryFuseFilter`.
    */
-  static fromUint8Array(bytes: Uint8Array): BinaryFuseFilter;
+  static fromUint8Array(bytes: Uint8Array, options?: FilterFromOptions): BinaryFuseFilter;
 
   /** The number of distinct keys the filter was built from. */
   readonly size: number;
+  /** The seed, or `undefined` if the filter was created with a `secret`. */
+  readonly seed: number | undefined;
 
   /**
    * Returns `false` if `key` is definitely not in the filter, and `true` if
@@ -136,14 +154,14 @@ export class BloomFilter {
    * Creates a filter from the result of `toUint8Array()`. Throws
    * `ERR_INVALID_ARG_VALUE` if `bytes` is not a serialized `BloomFilter`.
    */
-  static fromUint8Array(bytes: Uint8Array): BloomFilter;
+  static fromUint8Array(bytes: Uint8Array, options?: FilterFromOptions): BloomFilter;
 
   /** The number of bits. */
   readonly bits: number;
   /** The number of bits each key sets. */
   readonly hashes: number;
-  /** The seed of the hash functions. */
-  readonly seed: number;
+  /** The seed, or `undefined` if the filter was created with a `secret`. */
+  readonly seed: number | undefined;
 
   /** Adds `key`, and returns the filter. */
   add(key: FilterKey): this;
@@ -165,7 +183,7 @@ export class BloomFilter {
 
   /**
    * Adds the keys of `other`, which must have the same `bits`, `hashes` and
-   * `seed`, and returns the filter.
+   * `seed` or `secret`, and returns the filter.
    */
   merge(other: BloomFilter): this;
 
@@ -187,14 +205,14 @@ export class CountingBloomFilter {
    * `ERR_INVALID_ARG_VALUE` if `bytes` is not a serialized
    * `CountingBloomFilter`.
    */
-  static fromUint8Array(bytes: Uint8Array): CountingBloomFilter;
+  static fromUint8Array(bytes: Uint8Array, options?: FilterFromOptions): CountingBloomFilter;
 
   /** The number of counters. */
   readonly counters: number;
   /** The number of counters each key increments. */
   readonly hashes: number;
-  /** The seed of the hash functions. */
-  readonly seed: number;
+  /** The seed, or `undefined` if the filter was created with a `secret`. */
+  readonly seed: number | undefined;
 
   /**
    * Adds `key`, and returns the filter. A key that is added more than once
@@ -219,7 +237,7 @@ export class CountingBloomFilter {
 
   /**
    * Adds the counters of `other`, which must have the same `counters`,
-   * `hashes` and `seed`, and returns the filter. Counters saturate at 15.
+   * `hashes` and `seed` or `secret`, and returns the filter. Counters saturate at 15.
    */
   merge(other: CountingBloomFilter): this;
 

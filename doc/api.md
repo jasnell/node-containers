@@ -241,12 +241,17 @@ Keys are hashed with [SipHash][]-1-3. [`PersistentMap`][] and
 that someone who controls the keys of a map can't make them collide to slow it
 down.
 
-Filters and sketches use their `seed` as the key, so that they can be merged
-and used in other processes. With the default `seed`, someone who controls the
-keys can choose ones that collide. A secret, random `seed` makes that harder,
-but it has only 32 bits, so someone who can see the serialized bytes, or many
-results, can find it by trying every `seed`. A [`BinaryFuseFilter`][] has no
-`seed`.
+Filters and sketches use a `seed` by default, so that they can be merged and
+used in other processes. A `seed` is not a secret: it is part of the serialized
+bytes, and there are few enough of them to try every one. Someone who controls
+the keys can choose ones that collide.
+
+To prevent that, pass a `secret` of 16 random bytes, for example from
+[`crypto.randomBytes()`][], instead of a `seed`. Filters and sketches with the
+same `secret` can be merged. The serialized bytes do not include the `secret`,
+which must be passed to `fromUint8Array()` again, so they can't be used to look
+up keys without it. They are not authenticated: `fromUint8Array()` does not
+detect that they were changed.
 
 ## Ring buffers
 
@@ -3702,8 +3707,8 @@ console.log(copy.has('10.0.0.7')); // true
 
 With the default seed, anyone who knows the keys can predict which bits they
 set, so someone who controls the keys can choose keys that are false
-positives. Use a secret, random `seed` when that matters, but see
-[Untrusted keys][] for its limits.
+positives. Use a random `secret` instead of a `seed` to prevent that. See
+[Untrusted keys][].
 
 ### Class: `BinaryFuseFilter`
 
@@ -3718,28 +3723,42 @@ per key and reads 8 bits.
 
 The constructor cannot be called directly.
 
-#### Static method: `BinaryFuseFilter.from(iterable)`
+#### Static method: `BinaryFuseFilter.from(iterable[, options])`
 
 * `iterable` {Iterable} The keys. Duplicate keys are allowed.
+* `options` {Object}
+  * `seed` {integer} A seed for the hash functions, from `0` to
+    `2 ** 32 - 1`. **Default:** `0`.
+  * `secret` {Buffer | ArrayBuffer | TypedArray} A secret key of 16 bytes for the
+    hash functions. Instead of `seed`.
 * Returns: {BinaryFuseFilter}
 
 Builds a filter. Construction takes time proportional to the number of keys,
 and temporarily needs about 50 bytes of memory per key. Building the same
-keys gives the same filter.
+keys with the same `seed` or `secret` gives the same filter.
 
-#### Static method: `BinaryFuseFilter.fromUint8Array(bytes)`
+#### Static method: `BinaryFuseFilter.fromUint8Array(bytes[, options])`
 
 * `bytes` {Uint8Array} The result of [`binaryFuseFilter.toUint8Array()`][].
+* `options` {Object}
+  * `secret` {Buffer | ArrayBuffer | TypedArray} The secret of the filter.
+    Required if it was created with one.
 * Returns: {BinaryFuseFilter}
 
 Throws [`ERR_INVALID_ARG_VALUE`][] if `bytes` is not a serialized
-`BinaryFuseFilter`.
+`BinaryFuseFilter`, or if it was created with another `secret`.
 
 #### `binaryFuseFilter.has(key)`
 
 * `key` {string|number|bigint|ArrayBufferView}
 * Returns: {boolean} `false` if `key` is definitely not in the filter, and
   `true` if it probably is.
+
+#### `binaryFuseFilter.seed`
+
+* Type: {integer|undefined}
+
+`undefined` if the filter was created with a `secret`.
 
 #### `binaryFuseFilter.size`
 
@@ -3770,6 +3789,8 @@ bits for a key are chosen by double hashing from a 64-bit hash.
     Required with `bits`.
   * `seed` {integer} A seed for the hash functions, from `0` to
     `2 ** 32 - 1`. **Default:** `0`.
+  * `secret` {Buffer | ArrayBuffer | TypedArray} A secret key of 16 bytes for the
+    hash functions. Instead of `seed`.
 
 Give either `expectedItems`, with an optional `falsePositiveRate`, or `bits`
 and `hashes`. From `expectedItems` _n_ and `falsePositiveRate` _p_, the
@@ -3777,13 +3798,16 @@ filter uses the optimal number of bits, _-n_ ln(_p_) / ln(2)², and of
 hashes, (_bits_ / _n_) ln(2). For a 1% false positive rate, that is about
 9.6 bits and 7 hashes per key.
 
-#### Static method: `BloomFilter.fromUint8Array(bytes)`
+#### Static method: `BloomFilter.fromUint8Array(bytes[, options])`
 
 * `bytes` {Uint8Array} The result of [`bloomFilter.toUint8Array()`][].
+* `options` {Object}
+  * `secret` {Buffer | ArrayBuffer | TypedArray} The secret of the filter.
+    Required if it was created with one.
 * Returns: {BloomFilter}
 
 Throws [`ERR_INVALID_ARG_VALUE`][] if `bytes` is not a serialized
-`BloomFilter`.
+`BloomFilter`, or if it was created with another `secret`.
 
 #### `bloomFilter.add(key)`
 
@@ -3822,17 +3846,20 @@ The number of bits each key sets.
 
 #### `bloomFilter.merge(other)`
 
-* `other` {BloomFilter} A filter with the same `bits`, `hashes` and `seed`.
+* `other` {BloomFilter} A filter with the same `bits`, `hashes` and `seed` or
+  `secret`.
 * Returns: {BloomFilter} The filter.
 
 Adds the keys of `other`. Afterwards, the filter is the same as if every key
 added to either filter had been added to it. Throws
-[`ERR_INVALID_ARG_VALUE`][] if `other` has different `bits`, `hashes` or
-`seed`.
+[`ERR_INVALID_ARG_VALUE`][] if `other` has different `bits`, `hashes`,
+`seed` or `secret`.
 
 #### `bloomFilter.seed`
 
-* Type: {integer}
+* Type: {integer|undefined}
+
+`undefined` if the filter was created with a `secret`.
 
 #### `bloomFilter.toUint8Array()`
 
@@ -3855,15 +3882,22 @@ no longer knows how many keys share it.
     `falsePositiveRate`.
   * `hashes` {integer} Required with `counters`.
   * `seed` {integer} **Default:** `0`.
+  * `secret` {Buffer | ArrayBuffer | TypedArray} Instead of `seed`.
 
 The options are as for [`new BloomFilter()`][], with `counters` in place of
 `bits`.
 
-#### Static method: `CountingBloomFilter.fromUint8Array(bytes)`
+#### Static method: `CountingBloomFilter.fromUint8Array(bytes[, options])`
 
 * `bytes` {Uint8Array} The result of
   [`countingBloomFilter.toUint8Array()`][].
+* `options` {Object}
+  * `secret` {Buffer | ArrayBuffer | TypedArray} The secret of the filter.
+    Required if it was created with one.
 * Returns: {CountingBloomFilter}
+
+Throws [`ERR_INVALID_ARG_VALUE`][] if `bytes` is not a serialized
+`CountingBloomFilter`, or if it was created with another `secret`.
 
 #### `countingBloomFilter.add(key)`
 
@@ -3907,7 +3941,7 @@ The number of counters each key increments.
 #### `countingBloomFilter.merge(other)`
 
 * `other` {CountingBloomFilter} A filter with the same `counters`, `hashes`
-  and `seed`.
+  and `seed` or `secret`.
 * Returns: {CountingBloomFilter} The filter.
 
 Adds the counters of `other` to the counters of this filter. Counters
@@ -3915,7 +3949,9 @@ saturate at 15.
 
 #### `countingBloomFilter.seed`
 
-* Type: {integer}
+* Type: {integer|undefined}
+
+`undefined` if the filter was created with a `secret`.
 
 #### `countingBloomFilter.toUint8Array()`
 
@@ -3992,18 +4028,23 @@ probability 1 - `delta`, it is at most `epsilon` × `total` more.
     keys. **Default:** `'standard'`.
   * `seed` {integer} A seed for the hash functions, from `0` to
     `2 ** 32 - 1`. **Default:** `0`.
+  * `secret` {Buffer | ArrayBuffer | TypedArray} A secret key of 16 bytes for the
+    hash functions. Instead of `seed`.
 
 Give either `epsilon` and `delta`, or `width` and `depth`. The sketch uses
 _e_ / `epsilon` counters per row and ln(1 / `delta`) rows. The table has at
 most `2 ** 28` counters.
 
-#### Static method: `CountMinSketch.fromUint8Array(bytes)`
+#### Static method: `CountMinSketch.fromUint8Array(bytes[, options])`
 
 * `bytes` {Uint8Array} The result of [`countMinSketch.toUint8Array()`][].
+* `options` {Object}
+  * `secret` {Buffer | ArrayBuffer | TypedArray} The secret of the sketch.
+    Required if it was created with one.
 * Returns: {CountMinSketch}
 
 Throws [`ERR_INVALID_ARG_VALUE`][] if `bytes` is not a serialized
-`CountMinSketch`.
+`CountMinSketch`, or if it was created with another `secret`.
 
 #### `countMinSketch.add(key[, count])`
 
@@ -4038,11 +4079,13 @@ The number of rows.
 * Returns: {CountMinSketch} The sketch.
 
 Adds the counts of `other`. Throws [`ERR_INVALID_ARG_VALUE`][] if `other`
-has a different `width`, `depth` or `seed`.
+has a different `width`, `depth`, `seed` or `secret`.
 
 #### `countMinSketch.seed`
 
-* Type: {integer}
+* Type: {integer|undefined}
+
+`undefined` if the sketch was created with a `secret`.
 
 #### `countMinSketch.toUint8Array()`
 
@@ -4080,14 +4123,19 @@ tables.
   * `precision` {integer} From `4` to `18`. **Default:** `14`.
   * `seed` {integer} A seed for the hash function, from `0` to
     `2 ** 32 - 1`. **Default:** `0`.
+  * `secret` {Buffer | ArrayBuffer | TypedArray} A secret key of 16 bytes for the
+    hash function. Instead of `seed`.
 
-#### Static method: `HyperLogLog.fromUint8Array(bytes)`
+#### Static method: `HyperLogLog.fromUint8Array(bytes[, options])`
 
 * `bytes` {Uint8Array} The result of [`hyperLogLog.toUint8Array()`][].
+* `options` {Object}
+  * `secret` {Buffer | ArrayBuffer | TypedArray} The secret of the sketch.
+    Required if it was created with one.
 * Returns: {HyperLogLog}
 
 Throws [`ERR_INVALID_ARG_VALUE`][] if `bytes` is not a serialized
-`HyperLogLog`.
+`HyperLogLog`, or if it was created with another `secret`.
 
 #### `hyperLogLog.add(key)`
 
@@ -4107,13 +4155,14 @@ This takes time proportional to `2 ** precision`.
 
 #### `hyperLogLog.merge(other)`
 
-* `other` {HyperLogLog} A sketch with the same `precision` and `seed`.
+* `other` {HyperLogLog} A sketch with the same `precision` and `seed` or
+  `secret`.
 * Returns: {HyperLogLog} The sketch.
 
 Adds the keys of `other`. Afterwards, the sketch is the same as if every key
 added to either sketch had been added to it, so keys added to both are
 counted once. Throws [`ERR_INVALID_ARG_VALUE`][] if `other` has a different
-`precision` or `seed`.
+`precision`, `seed` or `secret`.
 
 #### `hyperLogLog.precision`
 
@@ -4121,7 +4170,9 @@ counted once. Throws [`ERR_INVALID_ARG_VALUE`][] if `other` has a different
 
 #### `hyperLogLog.seed`
 
-* Type: {integer}
+* Type: {integer|undefined}
+
+`undefined` if the sketch was created with a `secret`.
 
 #### `hyperLogLog.toUint8Array()`
 
@@ -4743,7 +4794,7 @@ parameter with `names` and a `pattern` with a group for each, such as
 [`Array.prototype.at()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/at
 [`Array.prototype.sort()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort
 [`BiMap`]: #class-bimap
-[`BinaryFuseFilter.from()`]: #static-method-binaryfusefilterfromiterable
+[`BinaryFuseFilter.from()`]: #static-method-binaryfusefilterfromiterable-options
 [`BinaryFuseFilter`]: #class-binaryfusefilter
 [`BitSet`]: #class-bitset
 [`BloomFilter`]: #class-bloomfilter
@@ -4799,6 +4850,7 @@ parameter with `names` and a `pattern` with a group for each, such as
 [`countMinSketch.add()`]: #countminsketchaddkey-count
 [`countMinSketch.toUint8Array()`]: #countminsketchtouint8array
 [`countingBloomFilter.toUint8Array()`]: #countingbloomfiltertouint8array
+[`crypto.randomBytes()`]: https://nodejs.org/api/crypto.html#cryptorandombytessize-callback
 [`fenwickTree.lowerBound()`]: #fenwicktreelowerboundtarget
 [`hyperLogLog.toUint8Array()`]: #hyperloglogtouint8array
 [`intervalTree.overlapping()`]: #intervaltreeoverlappinglow-high

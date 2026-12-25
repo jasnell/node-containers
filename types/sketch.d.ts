@@ -28,6 +28,11 @@ interface CountMinSketchCommonOptions {
    * @default 0
    */
   seed?: number;
+  /**
+   * A secret key of 16 bytes for the hash functions, instead of `seed`. It is
+   * not part of the serialized bytes.
+   */
+  secret?: ArrayBufferLike | NodeJS.TypedArray;
 }
 
 /**
@@ -85,6 +90,12 @@ export interface CountMinSketchSizeOptions extends CountMinSketchCommonOptions {
 export type CountMinSketchOptions =
   CountMinSketchErrorOptions | CountMinSketchSizeOptions;
 
+/** Options for `fromUint8Array()`. */
+export interface SketchFromOptions {
+  /** The secret of the sketch. Required if it was created with one. */
+  secret?: ArrayBufferLike | NodeJS.TypedArray;
+}
+
 /** Options for `new HyperLogLog()`. */
 export interface HyperLogLogOptions {
   /**
@@ -97,6 +108,11 @@ export interface HyperLogLogOptions {
    * @default 0
    */
   seed?: number;
+  /**
+   * A secret key of 16 bytes for the hash functions, instead of `seed`. It is
+   * not part of the serialized bytes.
+   */
+  secret?: ArrayBufferLike | NodeJS.TypedArray;
 }
 
 /**
@@ -111,12 +127,12 @@ export class CountMinSketch {
    * Creates a sketch from the result of `toUint8Array()`. Throws
    * `ERR_INVALID_ARG_VALUE` if `bytes` is not a serialized `CountMinSketch`.
    */
-  static fromUint8Array(bytes: Uint8Array): CountMinSketch;
+  static fromUint8Array(bytes: Uint8Array, options?: SketchFromOptions): CountMinSketch;
 
   /** The number of rows. */
   readonly depth: number;
-  /** The seed of the hash functions. */
-  readonly seed: number;
+  /** The seed, or `undefined` if the sketch was created with a `secret`. */
+  readonly seed: number | undefined;
   /** The sum of all counts that have been added. */
   readonly total: number;
   /** How `add()` updates the counters. */
@@ -139,7 +155,7 @@ export class CountMinSketch {
 
   /**
    * Adds the counts of `other`, which must have the same `width`, `depth`
-   * and `seed`, and returns the sketch.
+   * and `seed` or `secret`, and returns the sketch.
    */
   merge(other: CountMinSketch): this;
 
@@ -161,12 +177,12 @@ export class HyperLogLog {
    * Creates a sketch from the result of `toUint8Array()`. Throws
    * `ERR_INVALID_ARG_VALUE` if `bytes` is not a serialized `HyperLogLog`.
    */
-  static fromUint8Array(bytes: Uint8Array): HyperLogLog;
+  static fromUint8Array(bytes: Uint8Array, options?: SketchFromOptions): HyperLogLog;
 
   /** The base-2 logarithm of the number of registers. */
   readonly precision: number;
-  /** The seed of the hash function. */
-  readonly seed: number;
+  /** The seed, or `undefined` if the sketch was created with a `secret`. */
+  readonly seed: number | undefined;
 
   /** Adds `key`, and returns the sketch. */
   add(key: SketchKey): this;
@@ -182,7 +198,7 @@ export class HyperLogLog {
 
   /**
    * Adds the keys of `other`, which must have the same `precision` and
-   * `seed`, and returns the sketch.
+   * `seed` or `secret`, and returns the sketch.
    */
   merge(other: HyperLogLog): this;
 
