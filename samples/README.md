@@ -19,6 +19,7 @@ node samples/cache-memoize.mjs
 | [`cache-sieve.mjs`](./cache-sieve.mjs)                                 | `SieveCache`, `LRUCache`                             | Why SIEVE keeps popular entries through a scan                  |
 | [`range-leaderboard.mjs`](./range-leaderboard.mjs)                     | `FenwickTree`                                        | Ranks and percentiles of scores that keep changing              |
 | [`range-segment.mjs`](./range-segment.mjs)                             | `Float64SegmentTree`, `SegmentTree`                  | Range minimums, and a custom combine function                   |
+| [`range-set.mjs`](./range-set.mjs)                                     | `RangeSet`, `BigIntRangeSet`                         | Missing parts of a download, and blocked IPv6 networks          |
 | [`range-bookings.mjs`](./range-bookings.mjs)                           | `IntervalTree`                                       | Conflicting bookings, and what is on at a time                  |
 | [`heap-shortest-paths.mjs`](./heap-shortest-paths.mjs)                 | `IndexedPriorityQueue`                               | Dijkstra's algorithm with priorities lowered in place           |
 | [`heap-top-k.mjs`](./heap-top-k.mjs)                                   | `Float64PriorityQueue`, `PriorityQueue`              | The _k_ largest of a stream, and jobs by deadline               |

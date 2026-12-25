@@ -1,6 +1,6 @@
 /**
- * Fenwick trees, segment trees and interval trees, which answer questions
- * about ranges of values faster than looping over them.
+ * Fenwick trees, segment trees, interval trees and range sets, which answer
+ * questions about ranges of values faster than looping over them.
  */
 
 /** A built-in operation of a `Float64SegmentTree`. */
@@ -254,4 +254,210 @@ export class IntervalTree<V> {
   /** The same function as `entries()`. */
   [Symbol.iterator](): IteratorObject<[low: number, high: number, value: V], BuiltinIteratorReturn, unknown>;
   readonly [Symbol.toStringTag]: 'IntervalTree';
+}
+
+/**
+ * A set of integers that is stored as ranges. A range has a `start`, which is
+ * included, and an `end`, which is not. Ranges that overlap or touch are
+ * joined.
+ */
+export class RangeSet {
+  constructor();
+
+  /** Creates a set that holds the integers of each `[start, end]` range of `iterable`. */
+  static from(iterable: Iterable<readonly [start: number, end: number]>): RangeSet;
+
+  /** The number of ranges, not of integers. */
+  readonly size: number;
+
+  /** Adds an integer. */
+  add(value: number): this;
+  /** Adds the integers from `start` up to, but not including, `end`. */
+  addRange(start: number, end: number): this;
+  /** Removes all integers. */
+  clear(): void;
+  /** Returns the number of integers, in time proportional to the number of ranges. */
+  count(): number;
+  /** Removes an integer. Returns whether it was in the set. */
+  delete(value: number): boolean;
+  /** Removes the integers from `start` up to, but not including, `end`. */
+  deleteRange(start: number, end: number): this;
+  /** Returns a new set with the integers of this set that are not in `other`. */
+  difference(other: RangeSet): RangeSet;
+  /** Returns the first range, or `undefined` when the set is empty. */
+  first(): [start: number, end: number] | undefined;
+  /** Calls `callback` for each range, in order. */
+  forEach<This = undefined>(
+    callback: (this: This, start: number, end: number, rangeSet: RangeSet) => void,
+    thisArg?: This,
+  ): void;
+  /** Returns the parts of the range from `start` to `end` that are not in the set, in order. */
+  gaps(start: number, end: number):
+    IteratorObject<[start: number, end: number], BuiltinIteratorReturn, unknown>;
+  /** Returns whether an integer is in the set. */
+  has(value: number): boolean;
+  /** Returns whether every integer from `start` up to, but not including, `end` is in the set. */
+  hasRange(start: number, end: number): boolean;
+  /** Returns a new set with the integers that are in both sets. */
+  intersection(other: RangeSet): RangeSet;
+  /** Returns whether the sets have no integers in common. */
+  isDisjointFrom(other: RangeSet): boolean;
+  /** Returns whether every integer of this set is in `other`. */
+  isSubsetOf(other: RangeSet): boolean;
+  /** Returns whether every integer of `other` is in this set. */
+  isSupersetOf(other: RangeSet): boolean;
+  /** Returns the last range, or `undefined` when the set is empty. */
+  last(): [start: number, end: number] | undefined;
+  /** Returns whether any integer from `start` up to, but not including, `end` is in the set. */
+  overlaps(start: number, end: number): boolean;
+  /** Returns the range that an integer is in, or `undefined` when it is not in the set. */
+  rangeOf(value: number): [start: number, end: number] | undefined;
+  /** Returns the parts of the range from `start` to `end` that are in the set, in order. */
+  ranges(start: number, end: number):
+    IteratorObject<[start: number, end: number], BuiltinIteratorReturn, unknown>;
+  /** Returns a new set with the integers that are in exactly one of the sets. */
+  symmetricDifference(other: RangeSet): RangeSet;
+  /** Returns the `[start, end]` ranges, in order. */
+  toArray(): [start: number, end: number][];
+  /** Returns a new set with the integers that are in either set. */
+  union(other: RangeSet): RangeSet;
+  /** Returns the `[start, end]` ranges, in order. */
+  values(): IteratorObject<[start: number, end: number], BuiltinIteratorReturn, unknown>;
+  /** The same function as `values()`. */
+  [Symbol.iterator](): IteratorObject<[start: number, end: number], BuiltinIteratorReturn, unknown>;
+  readonly [Symbol.toStringTag]: 'RangeSet';
+}
+
+/**
+ * A collection of intervals of bigints, each with a value, kept in order of
+ * `low`, then of `high`, then of when they were added.
+ */
+export class BigIntIntervalTree<V> {
+  constructor(options?: IntervalTreeOptions);
+
+  /** Creates an interval tree and adds each `[low, high, value]` entry of `iterable` to it. */
+  static from<V>(iterable: Iterable<readonly [low: bigint, high: bigint, value: V]>,
+                 options?: IntervalTreeOptions): BigIntIntervalTree<V>;
+  static from(iterable: Iterable<readonly [low: bigint, high: bigint]>,
+              options?: IntervalTreeOptions): BigIntIntervalTree<undefined>;
+
+  /** The number of intervals. */
+  readonly size: number;
+  /** Whether intervals include their `high` bound. */
+  readonly bounds: IntervalTreeBounds;
+
+  /**
+   * Adds the interval from `low` to `high` with `value`, in O(log n) time.
+   * Throws `ERR_OUT_OF_RANGE` when `low` is greater than `high`.
+   */
+  add(low: bigint, high: bigint,
+      ...value: undefined extends V ? [value?: V] : [value: V]): this;
+  /** Removes all intervals. */
+  clear(): void;
+  /** Returns the intervals that contain `point`, as `[low, high, value]` entries. */
+  containing(point: bigint):
+    IteratorObject<[low: bigint, high: bigint, value: V], BuiltinIteratorReturn, unknown>;
+  /**
+   * Removes the first-added interval from `low` to `high` whose value is the
+   * same as `value`. Returns whether an interval was removed.
+   */
+  delete(low: bigint, high: bigint, value?: V): boolean;
+  /** Returns the `[low, high, value]` entries, in order. */
+  entries(): IteratorObject<[low: bigint, high: bigint, value: V], BuiltinIteratorReturn, unknown>;
+  /** Calls `callback` for each interval, in order. */
+  forEach<This = undefined>(
+    callback: (this: This, value: V, low: bigint, high: bigint,
+               intervalTree: BigIntIntervalTree<V>) => void,
+    thisArg?: This,
+  ): void;
+  /** Returns whether the tree holds the interval from `low` to `high` with `value`. */
+  has(low: bigint, high: bigint, value?: V): boolean;
+  /** Returns the `[low, high]` pairs, in order. */
+  keys(): IteratorObject<[low: bigint, high: bigint], BuiltinIteratorReturn, unknown>;
+  /**
+   * Returns the intervals that overlap the interval from `low` to `high`, as
+   * `[low, high, value]` entries. Throws `ERR_OUT_OF_RANGE` when `low` is
+   * greater than `high`.
+   */
+  overlapping(low: bigint, high: bigint):
+    IteratorObject<[low: bigint, high: bigint, value: V], BuiltinIteratorReturn, unknown>;
+  /** Returns the `[low, high, value]` entries, in order. */
+  toArray(): [low: bigint, high: bigint, value: V][];
+  /** Returns the values of the intervals, in order. */
+  values(): IteratorObject<V, BuiltinIteratorReturn, unknown>;
+  /** The same function as `entries()`. */
+  [Symbol.iterator](): IteratorObject<[low: bigint, high: bigint, value: V], BuiltinIteratorReturn, unknown>;
+  readonly [Symbol.toStringTag]: 'BigIntIntervalTree';
+}
+
+/**
+ * A set of integers that is stored as ranges. A range has a `start`, which is
+ * included, and an `end`, which is not. Ranges that overlap or touch are
+ * joined.
+ */
+export class BigIntRangeSet {
+  constructor();
+
+  /** Creates a set that holds the integers of each `[start, end]` range of `iterable`. */
+  static from(iterable: Iterable<readonly [start: bigint, end: bigint]>): BigIntRangeSet;
+
+  /** The number of ranges, not of integers. */
+  readonly size: number;
+
+  /** Adds an integer. */
+  add(value: bigint): this;
+  /** Adds the integers from `start` up to, but not including, `end`. */
+  addRange(start: bigint, end: bigint): this;
+  /** Removes all integers. */
+  clear(): void;
+  /** Returns the number of integers, in time proportional to the number of ranges. */
+  count(): bigint;
+  /** Removes an integer. Returns whether it was in the set. */
+  delete(value: bigint): boolean;
+  /** Removes the integers from `start` up to, but not including, `end`. */
+  deleteRange(start: bigint, end: bigint): this;
+  /** Returns a new set with the integers of this set that are not in `other`. */
+  difference(other: BigIntRangeSet): BigIntRangeSet;
+  /** Returns the first range, or `undefined` when the set is empty. */
+  first(): [start: bigint, end: bigint] | undefined;
+  /** Calls `callback` for each range, in order. */
+  forEach<This = undefined>(
+    callback: (this: This, start: bigint, end: bigint, rangeSet: BigIntRangeSet) => void,
+    thisArg?: This,
+  ): void;
+  /** Returns the parts of the range from `start` to `end` that are not in the set, in order. */
+  gaps(start: bigint, end: bigint):
+    IteratorObject<[start: bigint, end: bigint], BuiltinIteratorReturn, unknown>;
+  /** Returns whether an integer is in the set. */
+  has(value: bigint): boolean;
+  /** Returns whether every integer from `start` up to, but not including, `end` is in the set. */
+  hasRange(start: bigint, end: bigint): boolean;
+  /** Returns a new set with the integers that are in both sets. */
+  intersection(other: BigIntRangeSet): BigIntRangeSet;
+  /** Returns whether the sets have no integers in common. */
+  isDisjointFrom(other: BigIntRangeSet): boolean;
+  /** Returns whether every integer of this set is in `other`. */
+  isSubsetOf(other: BigIntRangeSet): boolean;
+  /** Returns whether every integer of `other` is in this set. */
+  isSupersetOf(other: BigIntRangeSet): boolean;
+  /** Returns the last range, or `undefined` when the set is empty. */
+  last(): [start: bigint, end: bigint] | undefined;
+  /** Returns whether any integer from `start` up to, but not including, `end` is in the set. */
+  overlaps(start: bigint, end: bigint): boolean;
+  /** Returns the range that an integer is in, or `undefined` when it is not in the set. */
+  rangeOf(value: bigint): [start: bigint, end: bigint] | undefined;
+  /** Returns the parts of the range from `start` to `end` that are in the set, in order. */
+  ranges(start: bigint, end: bigint):
+    IteratorObject<[start: bigint, end: bigint], BuiltinIteratorReturn, unknown>;
+  /** Returns a new set with the integers that are in exactly one of the sets. */
+  symmetricDifference(other: BigIntRangeSet): BigIntRangeSet;
+  /** Returns the `[start, end]` ranges, in order. */
+  toArray(): [start: bigint, end: bigint][];
+  /** Returns a new set with the integers that are in either set. */
+  union(other: BigIntRangeSet): BigIntRangeSet;
+  /** Returns the `[start, end]` ranges, in order. */
+  values(): IteratorObject<[start: bigint, end: bigint], BuiltinIteratorReturn, unknown>;
+  /** The same function as `values()`. */
+  [Symbol.iterator](): IteratorObject<[start: bigint, end: bigint], BuiltinIteratorReturn, unknown>;
+  readonly [Symbol.toStringTag]: 'BigIntRangeSet';
 }

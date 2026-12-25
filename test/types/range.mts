@@ -1,4 +1,12 @@
-import { FenwickTree, Float64SegmentTree, IntervalTree, SegmentTree } from '@nodejs/structures/range';
+import {
+  BigIntIntervalTree,
+  BigIntRangeSet,
+  FenwickTree,
+  Float64SegmentTree,
+  IntervalTree,
+  RangeSet,
+  SegmentTree,
+} from '@nodejs/structures/range';
 import type { IntervalTreeOptions } from '@nodejs/structures/range';
 
 const weights = FenwickTree.from([5, 1, 4]);
@@ -93,3 +101,46 @@ const first: string | undefined = fromTriples.values().next().value;
 const fromPairs = IntervalTree.from([[1, 2], [3, 4]], { bounds: 'closed' });
 fromPairs.add(5, 6);
 void [first, plain.size];
+
+const received = RangeSet.from([[0, 10], [20, 30]]);
+received.add(5).addRange(10, 12).deleteRange(0, 2);
+const deleted: boolean = received.delete(3);
+for (const [start, end] of received) void (start + end);
+for (const [start, end] of received.gaps(0, 100)) void (start + end);
+const clipped: [number, number][] = [...received.ranges(0, 100)];
+const range: [number, number] | undefined = received.rangeOf(5) ?? received.first() ?? received.last();
+const total2: number = received.count() + received.size;
+const tests: boolean[] = [
+  received.has(1), received.hasRange(1, 2), received.overlaps(1, 2),
+  received.isSubsetOf(received), received.isSupersetOf(received),
+  received.isDisjointFrom(received),
+];
+const combined: RangeSet = received.union(received).intersection(received)
+  .difference(received).symmetricDifference(received);
+received.forEach((start, end, set) => { const s: RangeSet = set; void [start + end, s]; });
+RangeSet.from(combined).clear();
+void [deleted, clipped, range, total2, tests];
+// @ts-expect-error: a range has an end
+received.addRange(1);
+// @ts-expect-error: RangeSet holds numbers
+received.add(1n);
+
+const networks = new BigIntRangeSet();
+networks.addRange(1n << 96n, 2n << 96n).add(0n);
+const addresses: bigint = networks.count();
+const networkCount: number = networks.size;
+const firstNetwork: [bigint, bigint] | undefined = networks.first();
+for (const [start, end] of networks) void (start + end);
+void [addresses, networkCount, firstNetwork, networks.toArray()];
+// @ts-expect-error: BigIntRangeSet holds bigints
+networks.add(1);
+// @ts-expect-error: sets of different types can't be combined
+networks.union(received);
+
+const traces = new BigIntIntervalTree<string>({ bounds: 'half-open' });
+traces.add(1n, 2n, 'a');
+for (const [start, end, name] of traces.overlapping(0n, 5n)) void [start + end, name.length];
+const traceCount: number = traces.size;
+void traceCount;
+// @ts-expect-error: BigIntIntervalTree holds intervals of bigints
+traces.add(1, 2, 'a');

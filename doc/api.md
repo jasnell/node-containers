@@ -8,7 +8,7 @@ module, loaded from its own subpath, and documented in its own section.
 | -------------------------------- | ------------------------------------------ |
 | `@nodejs/structures/ringbuffer`  | Double-ended queues and bounded windows    |
 | `@nodejs/structures/cache`       | LRU and SIEVE caches                       |
-| `@nodejs/structures/range`       | Fenwick, segment and interval trees        |
+| `@nodejs/structures/range`       | Range sums, interval trees and range sets  |
 | `@nodejs/structures/heap`        | Priority queues                            |
 | `@nodejs/structures/disjointset` | Disjoint sets (union-find)                 |
 | `@nodejs/structures/persistent`  | Persistent (immutable) maps and sets       |
@@ -68,10 +68,11 @@ similar problems, and list the guarantees in which they differ.
 | Look up a one-to-one mapping in both directions                 | [`BiMap`][]                                                          | Two {Map}s kept in step                        |
 | Count occurrences of keys                                       | [`Counter`][]                                                        | A {Map} of counts                              |
 | Hold a dense set of small non-negative integers                 | [`BitSet`][]                                                         | A {Set} of numbers                             |
+| Hold large or many ranges of integers, or find what is missing  | [`RangeSet`][], [`BigIntRangeSet`][]                                 | A {Set} of every integer, or a sorted array    |
 | Group items that are transitively connected                     | [`DisjointSet`][], [`KeyedDisjointSet`][]                            | Merging arrays or sets of members              |
 | Sum ranges of numbers that change                               | [`FenwickTree`][]                                                    | Summing the range each time                    |
 | Combine ranges of values that change, such as a minimum         | [`SegmentTree`][], [`Float64SegmentTree`][]                          | Looping over the range each time               |
-| Find the intervals that overlap a range or contain a point      | [`IntervalTree`][]                                                   | Testing every interval                         |
+| Find the intervals that overlap a range or contain a point      | [`IntervalTree`][], [`BigIntIntervalTree`][]                         | Testing every interval                         |
 | Skip expensive lookups of keys that are not present             | [`BloomFilter`][], [`CountingBloomFilter`][], [`BinaryFuseFilter`][] | A {Set} of every key                           |
 | Count distinct keys in fixed memory                             | [`HyperLogLog`][], [`ProgressiveSketch`][]                           | A {Set} of every key                           |
 | Estimate how often keys occur in fixed memory                   | [`CountMinSketch`][]                                                 | A {Map} of counts                              |
@@ -125,13 +126,22 @@ and update a value and answer a query in logarithmic time. An
 [`IntervalTree`][] holds a changing collection of intervals instead of values
 at indices.
 
+An [`IntervalTree`][] keeps every interval separate, with its own value, and
+finds all those at a point. A [`RangeSet`][] only records which integers are in
+any of its ranges, which it joins. For bigints, a [`SegmentTree`][] can combine
+them, and [`BigIntIntervalTree`][] and [`BigIntRangeSet`][] take the place of the
+other two. They are separate classes because code that handles both types is
+slower for numbers.
+
 #### Sets of integers
 
 A [`BitSet`][] takes one bit for each integer up to the largest one it holds,
 and combines sets 32 integers at a time. It is smaller and faster than a
 {Set} when the integers are dense, and larger when a few integers are spread
-over a wide range. A [`DisjointSet`][] does not record membership but which
-integers are connected.
+over a wide range. A [`RangeSet`][] takes a few tens of bytes for each separate
+range, however long it is, so it is smaller when the ranges are long or far
+apart, and it also holds negative integers and integers over 32 bits. A
+[`DisjointSet`][] does not record membership but which integers are connected.
 
 #### Probabilistic structures
 
@@ -172,7 +182,7 @@ structures:
   {ArrayBufferView}s, and treat keys of different types as different keys.
 * A [`PriorityQueue`][] without a `compare` function accepts numbers, bigints
   and strings.
-* A [`DisjointSet`][] and a [`BitSet`][] hold integers.
+* A [`DisjointSet`][], a [`BitSet`][] and a [`RangeSet`][] hold integers.
 
 #### Iteration
 
@@ -188,6 +198,7 @@ follow changes:
 | `LRUCache`                                         | Most to least recently used              | Yes                               |
 | `SieveCache`                                       | Oldest to newest                         | Yes                               |
 | `SortedMap`, `SortedSet`, `IntervalTree`           | Sorted                                   | Yes, after the last item returned |
+| `RangeSet`                                         | Ascending ranges                         | Yes, after the current position   |
 | `Trie`                                             | UTF-16 code-unit order                   | Yes, after the current position   |
 | `BitSet`                                           | Ascending                                | Yes, after the current position   |
 | `FenwickTree`, `SegmentTree`, `Float64SegmentTree` | By index                                 | Values are read when reached      |
@@ -1034,7 +1045,12 @@ about ranges of values faster than looping over them:
   maximums of numbers, without calling a function for each step.
 * [`IntervalTree`][] holds intervals of numbers, such as time ranges, and
   finds the intervals that overlap an interval or contain a point in
-  O(log n + k) time for k results.
+  O(log n + k) time for k results. [`BigIntIntervalTree`][] does the same for
+  bigints.
+* [`RangeSet`][] is a set of integers that is stored as ranges, which are joined
+  when they touch, such as the parts of a file that have been received. It finds
+  which parts of a range are in the set, and which are missing.
+  [`BigIntRangeSet`][] does the same for bigints.
 
 ```mjs
 import { FenwickTree, IntervalTree } from '@nodejs/structures/range';
@@ -1489,6 +1505,262 @@ The number of intervals.
 #### `intervalTree.values()`
 
 * Returns: {Iterator} The values of the intervals, in order.
+
+### Class: `RangeSet`
+
+A set of integers that is stored as ranges. Adding a range joins it with the
+ranges that it overlaps or touches, and removing one splits the ranges that it
+is part of, so the memory that a set takes depends on the number of separate
+ranges, and not on the number of integers. An [`IntervalTree`][] keeps every
+interval that is added to it instead.
+
+A range has a `start`, which is included, and an `end`, which is not. Both are
+[safe integers][], so the largest integer that a set can hold is
+`Number.MAX_SAFE_INTEGER - 1`. When `end` is less than `start`, or either is not
+an integer, methods that take a range throw [`ERR_OUT_OF_RANGE`][]. When they
+are equal, the range is empty.
+
+```mjs
+import { RangeSet } from '@nodejs/structures/range';
+
+// The parts of a file that have been downloaded.
+const received = new RangeSet();
+received.addRange(0, 100).addRange(200, 300).addRange(100, 150);
+console.log(received.toArray()); // [ [ 0, 150 ], [ 200, 300 ] ]
+console.log(received.has(120)); // true
+
+// The parts that are still missing.
+console.log([...received.gaps(0, 400)]); // [ [ 150, 200 ], [ 300, 400 ] ]
+```
+
+```cjs
+const { RangeSet } = require('@nodejs/structures/range');
+
+// The parts of a file that have been downloaded.
+const received = new RangeSet();
+received.addRange(0, 100).addRange(200, 300).addRange(100, 150);
+console.log(received.toArray()); // [ [ 0, 150 ], [ 200, 300 ] ]
+console.log(received.has(120)); // true
+
+// The parts that are still missing.
+console.log([...received.gaps(0, 400)]); // [ [ 150, 200 ], [ 300, 400 ] ]
+```
+
+Finding a range takes O(log n) time for n ranges. Adding or removing one also
+moves up to 128 others, and takes time in proportion to the number of ranges
+that it replaces.
+
+Iterating over a set returns its ranges, as `[start, end]` pairs in ascending
+order, and not each integer. Iterators are live, and continue after the last
+integer that they returned: when a range has become longer since it was
+returned, the added part is returned as a range of its own, and a range that is
+added before that integer is not returned.
+
+#### `new RangeSet()`
+
+Creates an empty set.
+
+#### Static method: `RangeSet.from(iterable)`
+
+* `iterable` {Iterable} `[start, end]` ranges, in any order. Another `RangeSet`
+  is one.
+* Returns: {RangeSet}
+
+Creates a set and adds each range of `iterable` to it.
+
+#### `rangeSet.add(value)`
+
+* `value` {integer}
+* Returns: {RangeSet} The set.
+
+Adds an integer.
+
+#### `rangeSet.addRange(start, end)`
+
+* `start` {integer}
+* `end` {integer}
+* Returns: {RangeSet} The set.
+
+Adds the integers from `start` up to, but not including, `end`.
+
+#### `rangeSet.clear()`
+
+Removes all integers.
+
+#### `rangeSet.count()`
+
+* Returns: {integer} The number of integers in the set.
+
+This takes time in proportion to the number of ranges. The result is exact up to
+`Number.MAX_SAFE_INTEGER`. For the number of ranges, use
+[`rangeSet.size`][].
+
+#### `rangeSet.delete(value)`
+
+* `value` {integer}
+* Returns: {boolean} `true` if `value` was in the set.
+
+Removes an integer. Returns `false` for a value that can't be in the set.
+
+#### `rangeSet.deleteRange(start, end)`
+
+* `start` {integer}
+* `end` {integer}
+* Returns: {RangeSet} The set.
+
+Removes the integers from `start` up to, but not including, `end`.
+
+#### `rangeSet.difference(other)`
+
+* `other` {RangeSet}
+* Returns: {RangeSet} A new set with the integers that are in this set but not
+  in `other`.
+
+This and the other operations on two sets take time in proportion to the number
+of ranges in both.
+
+#### `rangeSet.first()`
+
+* Returns: {integer\[]|undefined} The first `[start, end]` range, or `undefined`
+  if the set is empty.
+
+#### `rangeSet.forEach(callback[, thisArg])`
+
+* `callback` {Function}
+  * `start` {integer}
+  * `end` {integer}
+  * `rangeSet` {RangeSet}
+* `thisArg` {any}
+
+Calls `callback` for each range, in order.
+
+#### `rangeSet.gaps(start, end)`
+
+* `start` {integer}
+* `end` {integer}
+* Returns: {Iterator} `[start, end]` ranges.
+
+Returns the parts of the range from `start` to `end` that are not in the set.
+Together with the results of [`rangeSet.ranges()`][], they cover the whole
+range.
+
+To find the lowest integer from `start` that is not in the set, take the start
+of the first gap.
+
+#### `rangeSet.has(value)`
+
+* `value` {integer}
+* Returns: {boolean} `true` if `value` is in the set.
+
+#### `rangeSet.hasRange(start, end)`
+
+* `start` {integer}
+* `end` {integer}
+* Returns: {boolean} `true` if every integer from `start` up to, but not
+  including, `end` is in the set. This is always so for an empty range.
+
+#### `rangeSet.intersection(other)`
+
+* `other` {RangeSet}
+* Returns: {RangeSet} A new set with the integers that are in both sets.
+
+#### `rangeSet.isDisjointFrom(other)`
+
+* `other` {RangeSet}
+* Returns: {boolean} `true` if the sets have no integers in common.
+
+#### `rangeSet.isSubsetOf(other)`
+
+* `other` {RangeSet}
+* Returns: {boolean} `true` if every integer in this set is in `other`.
+
+#### `rangeSet.isSupersetOf(other)`
+
+* `other` {RangeSet}
+* Returns: {boolean} `true` if every integer in `other` is in this set.
+
+#### `rangeSet.last()`
+
+* Returns: {integer\[]|undefined} The last `[start, end]` range, or `undefined`
+  if the set is empty.
+
+#### `rangeSet.overlaps(start, end)`
+
+* `start` {integer}
+* `end` {integer}
+* Returns: {boolean} `true` if any integer from `start` up to, but not including,
+  `end` is in the set.
+
+#### `rangeSet.rangeOf(value)`
+
+* `value` {integer}
+* Returns: {integer\[]|undefined} The `[start, end]` range that `value` is in, or
+  `undefined` if it is not in the set.
+
+#### `rangeSet.ranges(start, end)`
+
+* `start` {integer}
+* `end` {integer}
+* Returns: {Iterator} `[start, end]` ranges.
+
+Returns the parts of the range from `start` to `end` that are in the set. A range
+that is only partly between them is cut off there.
+
+#### `rangeSet.size`
+
+* Type: {integer}
+
+The number of ranges. For the number of integers, use [`rangeSet.count()`][].
+
+#### `rangeSet.symmetricDifference(other)`
+
+* `other` {RangeSet}
+* Returns: {RangeSet} A new set with the integers that are in exactly one of the
+  sets.
+
+#### `rangeSet.toArray()`
+
+* Returns: {Array} The `[start, end]` ranges, in order.
+
+#### `rangeSet.union(other)`
+
+* `other` {RangeSet}
+* Returns: {RangeSet} A new set with the integers that are in either set.
+
+#### `rangeSet.values()`
+
+* Returns: {Iterator} The `[start, end]` ranges, in order.
+
+`rangeSet[Symbol.iterator]()` is the same function.
+
+### Class: `BigIntIntervalTree`
+
+An [`IntervalTree`][] whose bounds are bigints of any size. It has the same
+methods, options and behavior, but its methods only take bigints as bounds and
+points, and throw [`ERR_INVALID_ARG_TYPE`][] for anything else, including
+`Infinity`.
+
+### Class: `BigIntRangeSet`
+
+A [`RangeSet`][] of bigints of any size, such as IPv6 addresses. It has the same
+methods and behavior, but its methods only take and return bigints, except that
+`size` is a number. It can only be combined with another `BigIntRangeSet`.
+
+```mjs
+import { BigIntRangeSet } from '@nodejs/structures/range';
+
+const networks = new BigIntRangeSet();
+networks.addRange(0x20010db8n << 96n, 0x20010db9n << 96n); // 2001:db8::/32
+console.log(networks.has((0x20010db8n << 96n) + 1n)); // true
+```
+
+```cjs
+const { BigIntRangeSet } = require('@nodejs/structures/range');
+
+const networks = new BigIntRangeSet();
+networks.addRange(0x20010db8n << 96n, 0x20010db9n << 96n); // 2001:db8::/32
+console.log(networks.has((0x20010db8n << 96n) + 1n)); // true
+```
 
 ## Priority queues
 
@@ -5156,6 +5428,8 @@ parameter with `names` and a `pattern` with a group for each, such as
 [`Array.prototype.at()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/at
 [`Array.prototype.sort()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort
 [`BiMap`]: #class-bimap
+[`BigIntIntervalTree`]: #class-bigintintervaltree
+[`BigIntRangeSet`]: #class-bigintrangeset
 [`BinaryFuseFilter.from()`]: #static-method-binaryfusefilterfromiterable-options
 [`BinaryFuseFilter`]: #class-binaryfusefilter
 [`BitSet`]: #class-bitset
@@ -5194,6 +5468,7 @@ parameter with `names` and a `pattern` with a group for each, such as
 [`PooledObject`]: #class-pooledobject
 [`PriorityQueue`]: #class-priorityqueue
 [`ProgressiveSketch`]: #class-progressivesketch
+[`RangeSet`]: #class-rangeset
 [`RegExp.prototype.exec()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/exec
 [`RingBuffer`]: #class-ringbuffer
 [`SegmentTree`]: #class-segmenttree
@@ -5244,6 +5519,9 @@ parameter with `names` and a `pattern` with a group for each, such as
 [`progressiveSketch.exact`]: #progressivesketchexact
 [`progressiveSketch.merge()`]: #progressivesketchmergeother
 [`progressiveSketch.toUint8Array()`]: #progressivesketchtouint8array
+[`rangeSet.count()`]: #rangesetcount
+[`rangeSet.ranges()`]: #rangesetrangesstart-end
+[`rangeSet.size`]: #rangesetsize
 [`set.entries()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/entries
 [`setMultiMap.count()`]: #setmultimapcountkey
 [`setMultiMap.get()`]: #setmultimapgetkey
@@ -5252,3 +5530,4 @@ parameter with `names` and a `pattern` with a group for each, such as
 [`sortedMap.keysBetween()`]: #sortedmapkeysbetweenlow-high-options
 [`sortedSet.values()`]: #sortedsetvalues
 [`trie.freeze()`]: #triefreeze
+[safe integers]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/isSafeInteger

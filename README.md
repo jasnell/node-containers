@@ -24,7 +24,7 @@ package:
 | -------------------------------- | ------------------------------------------ |
 | `@nodejs/structures/ringbuffer`  | Double-ended queues and bounded windows    |
 | `@nodejs/structures/cache`       | LRU and SIEVE caches                       |
-| `@nodejs/structures/range`       | Fenwick, segment and interval trees        |
+| `@nodejs/structures/range`       | Range sums, interval trees and range sets  |
 | `@nodejs/structures/heap`        | Priority queues                            |
 | `@nodejs/structures/disjointset` | Disjoint sets (union-find)                 |
 | `@nodejs/structures/persistent`  | Persistent (immutable) maps and sets       |
