@@ -1369,7 +1369,8 @@ removed, so priority queues do not iterate as {Map} does:
 * `drain()` returns an iterator that removes the items in priority order. It
   is live: items added before it is done are visited in priority order.
 
-Items with equal priority come out in an unspecified order.
+Items with equal priority come out in an unspecified order, unless a
+[`PriorityQueue`][] is created with `ties: 'fifo'`.
 
 ### Class: `PriorityQueue`
 
@@ -1390,6 +1391,30 @@ compared by UTF-16 code units, as with the `<` operator. Adding `NaN` throws
     number when `b` comes before `a`, and zero otherwise, as for
     [`Array.prototype.sort()`][]. With a comparator, the queue accepts any
     value. **Default:** the natural order described above.
+  * `ties` {string} The order of items that compare equal: `'fifo'` to remove
+    the one that was added first, or `'unspecified'` to remove them in any
+    order. **Default:** `'unspecified'`.
+
+Use `ties: 'fifo'` when the order of equal items matters, such as for tasks
+with the same priority that have to run in the order in which they were added:
+
+```js
+const tasks = new PriorityQueue({
+  compare: (a, b) => a.priority - b.priority,
+  ties: 'fifo',
+});
+tasks.push({ name: 'a', priority: 1 });
+tasks.push({ name: 'b', priority: 1 });
+tasks.push({ name: 'c', priority: 0 });
+console.log([...tasks.drain()].map((task) => task.name)); // [ 'c', 'a', 'b' ]
+```
+
+`PriorityQueue.from()` adds items in the order of the iterable, and
+`replace()` and `pushPop()` add `value` after the items in the queue that it is
+equal to. Keeping this order takes memory for one more number per item, and
+makes most operations take 1.2 to 2 times as long, or more when most items are
+equal. Without a `compare` function, it makes no difference except between
+equal values that can be told apart, such as `1` and `1n`.
 
 If `compare` throws, the error is propagated, and the queue holds the items that
 it would hold if the operation had completed, but possibly in the wrong order.

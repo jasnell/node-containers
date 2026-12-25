@@ -3,7 +3,8 @@
 // Compares PriorityQueue and Float64PriorityQueue with the priority queues
 // that applications write today: a sorted Array (binary search, then
 // splice() to insert, and pop() to remove the smallest item from the end),
-// and a binary heap in an Array with a comparator.
+// and a binary heap in an Array with a comparator. FifoPriorityQueue is a
+// PriorityQueue with ties: 'fifo'.
 // hold keeps `size` items and, per operation, pops the smallest item and
 // pushes it back increased by a random amount (the classic "hold model" of an
 // event or timer queue). pushPop does the same with one pushPop() call where
@@ -13,7 +14,10 @@ const common = require('./common.js');
 const assert = require('node:assert');
 
 const bench = common.createBenchmark(main, {
-  impl: ['SortedArray', 'ArrayHeap', 'PriorityQueue', 'Float64PriorityQueue'],
+  impl: [
+    'SortedArray', 'ArrayHeap', 'PriorityQueue', 'FifoPriorityQueue',
+    'Float64PriorityQueue',
+  ],
   op: ['hold', 'pushPop', 'heapify'],
   size: [64, 8192],
   n: [2e5],
@@ -108,7 +112,8 @@ function getClass(impl) {
   switch (impl) {
     case 'SortedArray': return SortedArray;
     case 'ArrayHeap': return ArrayHeap;
-    case 'PriorityQueue': return PriorityQueue;
+    case 'PriorityQueue':
+    case 'FifoPriorityQueue': return PriorityQueue;
     default: return Float64PriorityQueue;
   }
 }
@@ -126,7 +131,9 @@ function randomValues(count) {
 function main({ impl, op, size, n }) {
   const Class = getClass(impl);
   // ArrayHeap gets a comparator; PriorityQueue uses its natural order.
-  const options = impl === 'ArrayHeap' ? compare : undefined;
+  let options;
+  if (impl === 'ArrayHeap') options = compare;
+  else if (impl === 'FifoPriorityQueue') options = { ties: 'fifo' };
   const values = randomValues(4096);
   const mask = values.length - 1;
   let sum = 0;

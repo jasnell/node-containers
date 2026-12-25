@@ -7,6 +7,9 @@
 /** The order of a {@link Float64PriorityQueue} or {@link IndexedPriorityQueue}. */
 export type PriorityQueueOrder = 'ascending' | 'descending';
 
+/** The order in which a {@link PriorityQueue} removes items that compare equal. */
+export type PriorityQueueTies = 'unspecified' | 'fifo';
+
 export interface PriorityQueueOptions<T> {
   /**
    * Returns a negative number when `a` comes before `b`, a positive number
@@ -15,6 +18,13 @@ export interface PriorityQueueOptions<T> {
    * @default the natural order of numbers, bigints and strings
    */
   compare?: ((a: T, b: T) => number) | undefined;
+  /**
+   * `'fifo'` to remove items that compare equal in the order in which they
+   * were added, which makes most operations slower, or `'unspecified'` to
+   * remove them in any order.
+   * @default 'unspecified'
+   */
+  ties?: PriorityQueueTies | undefined;
 }
 
 export interface OrderedPriorityQueueOptions {

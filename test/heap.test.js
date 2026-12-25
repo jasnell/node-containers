@@ -371,9 +371,12 @@ for (const Queue of [PriorityQueue, Float64PriorityQueue]) {
     if (countdown > 0 && --countdown === 0) operations[random(5)]();
     return a.priority - b.priority;
   };
-  for (let round = 0; round < 2000; round++) {
+  for (let round = 0; round < 4000; round++) {
     items = [];
-    queue = new PriorityQueue({ compare });
+    queue = new PriorityQueue({
+      compare,
+      ties: round % 2 ? 'fifo' : 'unspecified',
+    });
     for (let i = random(40); i > 0; i--) operations[0]();
     for (let i = 0; i < 5; i++) {
       countdown = random(12);
@@ -409,6 +412,110 @@ for (const Queue of [PriorityQueue, Float64PriorityQueue]) {
   assert.ok(added > 0);
   assert.strictEqual(queue.size, 5 + added);
   assert.deepStrictEqual(new Set(queue), new Set([2, 3, 4, 5, 6, 10]));
+}
+
+{
+  // With ties: 'fifo', equal items come out in the order they were added.
+  // Randomized model test of all operations, with many equal items.
+  const compare = (a, b) => a.priority - b.priority;
+  let id = 0;
+  // Infinity - Infinity is NaN, which means equal, as for
+  // Array.prototype.sort().
+  const item = () => {
+    const priority = Math.floor(random() * 6);
+    return { priority: priority === 5 ? Infinity : priority, id: id++ };
+  };
+  for (let round = 0; round < 200; round++) {
+    const model = Array.from({ length: round % 40 }, item);
+    const queue = PriorityQueue.from(round % 2 ? model : new Set(model),
+                                     { compare, ties: 'fifo' });
+    // Array.prototype.sort() is stable, and new items are added at the end.
+    const take = () => model.sort(compare).shift();
+    for (let i = 0; i < 200; i++) {
+      const r = random();
+      const value = item();
+      if (r < 0.4) {
+        model.push(value);
+        assert.strictEqual(queue.push(value), model.length);
+      } else if (r < 0.75) {
+        assert.strictEqual(queue.pop(), take());
+      } else if (r < 0.87) {
+        model.push(value);
+        assert.strictEqual(queue.pushPop(value), take());
+      } else if (r < 0.995) {
+        const first = take();
+        model.push(value);
+        assert.strictEqual(queue.replace(value), first);
+      } else {
+        queue.clear();
+        model.length = 0;
+      }
+      assert.strictEqual(queue.size, model.length);
+    }
+    model.sort(compare);
+    assert.strictEqual(
+      inspect(queue, { maxArrayLength: null, breakLength: Infinity }),
+      `PriorityQueue(${model.length}) ` +
+      inspect(model, { maxArrayLength: null, breakLength: Infinity }));
+    const drained = [...queue.drain()];
+    assert.strictEqual(drained.length, model.length);
+    drained.forEach((value, i) => assert.strictEqual(value, model[i]));
+  }
+}
+
+{
+  // ties: 'fifo' in the natural order, where 1 and 1n are equal.
+  const values = [1n, 2, 1, 'a', 2n, 1n, 1, 2];
+  const sorted = [1n, 1, 1n, 1, 2, 2n, 2, 'a'];
+  const queue = new PriorityQueue({ ties: 'fifo' });
+  for (const value of values) queue.push(value);
+  assert.deepStrictEqual([...queue.drain()], sorted);
+  assert.deepStrictEqual(
+    [...PriorityQueue.from(values, { ties: 'fifo' }).drain()], sorted);
+  assert.throws(() => queue.push(NaN), { code: 'ERR_INVALID_ARG_VALUE' });
+  assert.throws(() => queue.push({}), { code: 'ERR_INVALID_ARG_TYPE' });
+  queue.push(1);
+  assert.strictEqual(queue.pushPop(1n), 1);
+  assert.strictEqual(queue.replace(1), 1n);
+  assert.strictEqual(queue.pop(), 1);
+}
+
+{
+  // Equal items stay in order when the comparator throws or modifies the
+  // queue.
+  let action;
+  const queue = new PriorityQueue({
+    compare(a, b) {
+      const run = action;
+      action = undefined;
+      run?.();
+      return a.priority - b.priority;
+    },
+    ties: 'fifo',
+  });
+  for (let id = 0; id < 20; id++) queue.push({ priority: id % 2, id });
+  action = () => queue.push({ priority: 0, id: 21 });
+  queue.push({ priority: 0, id: 20 });
+  action = () => queue.push({ priority: 1, id: 22 });
+  assert.strictEqual(queue.pop().id, 0);
+  // The item is added at the end, where it belongs, before the error.
+  action = () => { throw new Error('boom'); };
+  assert.throws(() => queue.push({ priority: 2, id: 23 }),
+                { message: 'boom' });
+  assert.deepStrictEqual(
+    [...queue.drain()].map(({ id }) => id),
+    [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 21,
+     1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 22, 23]);
+}
+
+{
+  // The ties option.
+  assert.strictEqual(new PriorityQueue({ ties: 'unspecified' }).size, 0);
+  assert.strictEqual(new PriorityQueue({ ties: undefined }).size, 0);
+  for (const ties of ['lifo', true, null, 1]) {
+    assert.throws(() => new PriorityQueue({ ties }),
+                  { code: 'ERR_INVALID_ARG_VALUE' });
+  }
 }
 
 {

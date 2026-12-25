@@ -66,6 +66,13 @@ void ft;
 // @ts-expect-error: compare must be a function.
 new PriorityQueue({ compare: 1 });
 
+new PriorityQueue<Task>({
+  compare: (a, b) => a.deadline - b.deadline,
+  ties: 'fifo',
+}).push({ name: 'a', deadline: 1 });
+// @ts-expect-error: ties is 'unspecified' or 'fifo'.
+new PriorityQueue({ ties: 'lifo' });
+
 // Float64PriorityQueue.
 const f64 = new Float64PriorityQueue({ order: 'descending' });
 f64.push(1.5);
