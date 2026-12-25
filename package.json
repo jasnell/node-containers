@@ -94,6 +94,11 @@
       "import": "./lib/trie.mjs",
       "require": "./lib/trie.js"
     },
+    "./weak": {
+      "types": "./types/weak.d.ts",
+      "import": "./lib/weak.mjs",
+      "require": "./lib/weak.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

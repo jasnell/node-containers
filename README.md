@@ -36,6 +36,7 @@ package:
 | `@nodejs/structures/filter`      | Bloom and binary fuse filters              |
 | `@nodejs/structures/sketch`      | Distinct-count and Count-Min sketches      |
 | `@nodejs/structures/trie`        | Prefix trees and pattern matching          |
+| `@nodejs/structures/weak`        | Weak-valued maps and iterable weak sets    |
 
 ```cjs
 const { RingBuffer } = require('@nodejs/structures/ringbuffer');
@@ -63,7 +64,8 @@ The modules share a set of conventions:
 * Structures that can be iterated have `keys()`, `values()`, `entries()`,
   `forEach()` and `[Symbol.iterator]()` methods, and their iterators are live,
   following the rules for `Map` iterators.
-* The size of a structure is its `size` property.
+* The size of a structure is its `size` property, except for the weak
+  collections, whose size can change at any time.
 * Classes with a `Float64` prefix store numbers unboxed in typed arrays.
 * Structures that are much faster when they cannot change are built from a
   mutable structure with `freeze()` or a static `from()` method.

@@ -38,3 +38,4 @@ node samples/cache-memoize.mjs
 | [`trie-autocomplete.mjs`](./trie-autocomplete.mjs)                     | `Trie`, `FrozenTrie`                                 | Suggestions by prefix, and the longest matching prefix          |
 | [`trie-router.mjs`](./trie-router.mjs)                                 | `PatternTrie`                                        | URL routing with parameters, by HTTP method                     |
 | [`trie-topics.mjs`](./trie-topics.mjs)                                 | `PatternTrie`                                        | MQTT topic filters and delivering to subscribers                |
+| [`weak-documents.mjs`](./weak-documents.mjs)                           | `WeakValueMap`, `IterableWeakSet`                    | One object per open document, and which views are still used    |
