@@ -1391,9 +1391,14 @@ compared by UTF-16 code units, as with the `<` operator. Adding `NaN` throws
     [`Array.prototype.sort()`][]. With a comparator, the queue accepts any
     value. **Default:** the natural order described above.
 
-`compare` must not modify the queue. If `compare` throws, the error is
-propagated, and the queue holds the items that it would hold if the operation
-had completed, but possibly in the wrong order.
+If `compare` throws, the error is propagated, and the queue holds the items that
+it would hold if the operation had completed, but possibly in the wrong order.
+
+`compare` should not modify the queue. If it does, no items are lost or
+duplicated, and the queue is in order again after the operation, but an item
+that is removed in the meantime might not be the first one. If `compare` keeps
+modifying the queue, the operation throws [`ERR_INVALID_STATE`][], with the queue
+in the same state as if `compare` had thrown.
 
 #### Static method: `PriorityQueue.from(iterable[, options])`
 

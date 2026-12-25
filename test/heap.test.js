@@ -303,6 +303,115 @@ for (const Queue of [PriorityQueue, Float64PriorityQueue]) {
 }
 
 {
+  // As with Array.prototype.sort, a comparator that changes the queue makes
+  // no entry get lost or duplicated, and the queue stays ordered afterwards.
+  let action;
+  const queue = new PriorityQueue({
+    compare(a, b) {
+      if (action !== undefined) {
+        const run = action;
+        action = undefined;
+        run(queue);
+      }
+      return a - b;
+    },
+  });
+  for (const v of [10, 20, 30, 40, 50]) queue.push(v);
+
+  action = (q) => q.push(100);
+  queue.push(25);
+  assert.strictEqual(queue.size, 7);
+
+  action = (q) => q.push(5);
+  assert.strictEqual(queue.pop(), 10);
+  assert.strictEqual(queue.size, 7);
+
+  assert.deepStrictEqual([...queue.drain()], [5, 20, 25, 30, 40, 50, 100]);
+}
+
+{
+  // The same for all operations, with a change at any of the comparisons.
+  let seed = 1;
+  const random = (n) => {
+    seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
+    return (seed >>> 8) % n;
+  };
+  let countdown = 0;
+  let items; // The items that the queue must hold.
+  let queue;
+  function take(item) {
+    if (item === undefined) return;
+    const index = items.indexOf(item);
+    assert.notStrictEqual(index, -1);
+    items.splice(index, 1);
+  }
+  const operations = [
+    () => {
+      const value = { priority: random(50) };
+      items.push(value);
+      queue.push(value);
+    },
+    () => take(queue.pop()),
+    () => {
+      const value = { priority: random(50) };
+      items.push(value);
+      take(queue.pushPop(value));
+    },
+    () => {
+      const value = { priority: random(50) };
+      items.push(value);
+      take(queue.replace(value));
+    },
+    () => {
+      // An operation that is in progress can hold an item that it returns.
+      while (queue.size > 0) take(queue.pop());
+    },
+  ];
+  const compare = (a, b) => {
+    if (countdown > 0 && --countdown === 0) operations[random(5)]();
+    return a.priority - b.priority;
+  };
+  for (let round = 0; round < 2000; round++) {
+    items = [];
+    queue = new PriorityQueue({ compare });
+    for (let i = random(40); i > 0; i--) operations[0]();
+    for (let i = 0; i < 5; i++) {
+      countdown = random(12);
+      operations[random(4)]();
+      countdown = 0;
+      assert.strictEqual(queue.size, items.length);
+      assert.deepStrictEqual(new Set(queue), new Set(items));
+    }
+    assert.deepStrictEqual(
+      [...queue.drain()].map(({ priority }) => priority),
+      items.map(({ priority }) => priority).sort((a, b) => a - b));
+  }
+}
+
+{
+  // A comparator that always changes the queue.
+  let changing = false;
+  let added = 0;
+  const queue = PriorityQueue.from([1, 2, 3, 4, 5, 6], {
+    compare(a, b) {
+      if (changing) {
+        changing = false;
+        queue.push(10);
+        added++;
+        changing = true;
+      }
+      return a - b;
+    },
+  });
+  changing = true;
+  assert.throws(() => queue.pop(), { code: 'ERR_INVALID_STATE' });
+  changing = false;
+  assert.ok(added > 0);
+  assert.strictEqual(queue.size, 5 + added);
+  assert.deepStrictEqual(new Set(queue), new Set([2, 3, 4, 5, 6, 10]));
+}
+
+{
   // Float64PriorityQueue in descending order.
   const queue = new Float64PriorityQueue({ order: 'descending' });
   for (const value of [3, -1, 5, 1, 0, -2]) queue.push(value);
