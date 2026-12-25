@@ -8,12 +8,15 @@
 // miss: every get() misses and is followed by a set() that evicts an entry.
 // zipf: get() keys drawn from a Zipf distribution (s = 1) over 10 times as
 //       many keys as fit in the cache, with a set() after each miss.
+//
+// The impls that end with Weight limit the total weight instead of the number
+// of entries. As every entry has the same weight, they hold as many.
 
 const common = require('./common.js');
 const assert = require('node:assert');
 
 const bench = common.createBenchmark(main, {
-  impl: ['Map', 'LRUCache', 'SieveCache'],
+  impl: ['Map', 'LRUCache', 'SieveCache', 'LRUCacheWeight', 'SieveCacheWeight'],
   op: ['hit', 'miss', 'zipf'],
   capacity: [100, 10000],
   n: [1e6],
@@ -49,9 +52,12 @@ class MapLRU {
 
 function create(impl, capacity) {
   const { LRUCache, SieveCache } = require('@nodejs/structures/cache');
+  const weight = { maxWeight: capacity * 4, weigh: () => 4 };
   switch (impl) {
     case 'Map': return new MapLRU(capacity);
     case 'LRUCache': return new LRUCache({ capacity });
+    case 'LRUCacheWeight': return new LRUCache(weight);
+    case 'SieveCacheWeight': return new SieveCache(weight);
     default: return new SieveCache({ capacity });
   }
 }

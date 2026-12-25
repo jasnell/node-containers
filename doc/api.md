@@ -211,8 +211,8 @@ When a function that a structure calls throws, the structures differ:
 * A [`SortedMap`][] or [`SortedSet`][] is left unchanged.
 * A [`PriorityQueue`][] holds the right items, but possibly in the wrong order.
 * A [`SegmentTree`][] is left in an inconsistent state.
-* An [`LRUCache`][] or [`SieveCache`][] is consistent, and the exception from
-  `onEvict` is propagated.
+* An [`LRUCache`][] or [`SieveCache`][] is left unchanged when `weigh` throws.
+  When `onEvict` throws, it is consistent, and the exception is propagated.
 
 #### Memory
 
@@ -557,11 +557,11 @@ The number of items.
 ## Caches
 
 The `@nodejs/structures/cache` module provides maps that hold at most a fixed
-number of entries. When a cache is full, adding an entry first removes
-(evicts) another one. [`LRUCache`][] evicts the least recently used entry.
-[`SieveCache`][] uses the [SIEVE][] algorithm, which often keeps more of the
-entries that are used again, and makes a hit cheaper because it does not
-reorder anything. Both classes have the same methods and options.
+number of entries, or entries up to a fixed total weight. When a cache is full,
+adding an entry first removes (evicts) others. [`LRUCache`][] evicts the least
+recently used entry. [`SieveCache`][] uses the [SIEVE][] algorithm, which often
+keeps more of the entries that are used again, and makes a hit cheaper because
+it does not reorder anything. Both classes have the same methods and options.
 
 ```mjs
 import { LRUCache } from '@nodejs/structures/cache';
@@ -621,10 +621,95 @@ sessions.set('id1', { user: 'alice' });
 sessions.set('id2', { user: 'bob' }, { ttl: 5_000 });
 ```
 
+With `ttlUnit: 'generations'`, a `ttl` is a number of generations instead of
+milliseconds, so entries expire without a timer or a clock. A cache starts at
+generation `0`, and advances in one or both of these ways:
+
+* With `advanceEvery`, by itself, after that number of changes to the cache.
+* When `advance()` is called, at points that the application chooses, such as
+  each batch, or each time that a configuration is reloaded. Without
+  `advanceEvery`, entries do not expire until the application does this.
+
+Advancing takes constant time and removes nothing: expired entries are found in
+the same way as with milliseconds.
+
+```js
+const cache = new LRUCache({
+  capacity: 1000,
+  ttl: 1,
+  ttlUnit: 'generations',
+  advanceEvery: 2,
+});
+cache.set('a', 1).set('b', 2);
+console.log(cache.has('a')); // true
+cache.set('c', 3); // The third change starts generation 1.
+console.log(cache.has('a')); // false
+```
+
+The changes that are counted are the calls to `set()`, the calls to `delete()`
+that return `true`, and the calls to `clear()` when the cache is not empty.
+Reading, `prune()`, evictions, and calls to `set()` that throw before they change
+the cache are not counted, so the entries of a cache that is only read do not
+expire. The change after the
+last one of a generation starts the next generation before it takes effect, so
+an entry never expires during the call to `set()` that adds it. An entry expires
+between `(ttl - 1) * advanceEvery + 1` and `ttl * advanceEvery` changes after it
+was set, or earlier if `advance()` is called. A call to `advance()` starts
+counting again.
+
+With `advance()`:
+
+```js
+const cache = new LRUCache({
+  capacity: 1000,
+  ttl: 2,
+  ttlUnit: 'generations',
+});
+cache.set('a', 1);
+cache.advance();
+console.log(cache.has('a')); // true
+cache.advance();
+console.log(cache.has('a')); // false
+```
+
+A cache can also limit the total weight of its entries, such as their size in
+bytes, with `maxWeight` and a `weigh` function. When both `capacity` and
+`maxWeight` are given, both limits apply.
+
+```js
+const cache = new LRUCache({
+  maxWeight: 64,
+  weigh: (value) => value.byteLength,
+});
+cache.set('a', new Uint8Array(32)).set('b', new Uint8Array(32));
+cache.set('c', new Uint8Array(48)); // Evicts 'a' and 'b'.
+console.log(cache.size, cache.weight); // 1 48
+cache.set('d', new Uint8Array(65)); // Is not stored, and evicts nothing else.
+console.log(cache.has('c'), cache.has('d')); // true false
+```
+
+* `weigh(value, key)` is called once for each call to `set()`, before the cache
+  is read or changed. When it throws, or returns anything other than an integer
+  from `0` to `Number.MAX_SAFE_INTEGER`, `set()` throws and the cache is not
+  changed. It can use the cache: what it does is complete before the entry is
+  set.
+* The weight is not measured again when a value changes while it is in the
+  cache. Call `set()` again with the same value to update its weight.
+* The cache relies on the weight that `weigh()` returns. A property such as
+  `byteLength` can be overridden by whoever creates the value, so check values
+  that are not trusted before weighing them.
+* An entry with a weight of `0` always fits, so without a `capacity`, the number
+  of such entries is only limited to `2 ** 30`.
+* A value that weighs more than `maxWeight` is not stored, and no other entries
+  are evicted for it. `onEvict` is called for the value with the reason
+  `'evict'`. If there was an entry for its key, that entry is removed, as its
+  value has been replaced.
+
 The `onEvict` option is called as `onEvict(value, key, reason)`, with `this`
 set to `undefined`, each time a value leaves the cache. `reason` is one of:
 
-* `'evict'`: the entry was evicted to make room for a new entry.
+* `'evict'`: the entry was evicted to make room for another entry, or was not
+  stored because it weighs more than `maxWeight`.
 * `'expire'`: the entry had expired. This is reported when an expired entry
   is found by `get()`, `peek()`, `has()`, `set()`, `delete()` or `prune()`,
   or is evicted.
@@ -639,8 +724,11 @@ set to `undefined`, each time a value leaves the cache. `reason` is one of:
 after the new entry that caused an eviction has been added, so it can use
 the cache, including to add or remove entries. When it throws, the
 exception is propagated to the caller, and the cache stays consistent; when
-`clear()` or `prune()` remove several entries, `onEvict` is not called for
-the entries after the one for which it threw.
+`clear()`, `prune()` or, with a `maxWeight`, `set()` remove several entries,
+`onEvict` is not called for the entries after the one for which it threw.
+When `set()` removes several, `onEvict` is first called for the previous value
+of the key, and then for the evicted entries in the order in which they were
+evicted.
 
 Iteration never counts as a use of an entry and never changes the cache. An
 iterator is live, as for a {Map}, with these differences in order:
@@ -661,21 +749,46 @@ visited.
 
 A cache that evicts the least recently used entry. `get()` and `set()` count
 as uses; `peek()`, `has()` and iteration do not. `get()`, `peek()`,
-`has()`, `set()` and `delete()` take constant time.
+`has()`, `set()` and `delete()` take constant time. With a `maxWeight`, one
+call to `set()` can evict several entries, but each entry is only evicted once,
+so `set()` takes amortized constant time.
 
 #### `new LRUCache(options)`
 
 * `options` {Object}
   * `capacity` {integer} The maximum number of entries, from `1` to
     `2 ** 30`. Memory is allocated as entries are added, not up front.
+    Required unless `maxWeight` is given. **Default:** `2 ** 30` when
+    `maxWeight` is given.
+  * `maxWeight` {integer} The maximum total weight of the entries, from `1` to
+    `Number.MAX_SAFE_INTEGER`. **Default:** `undefined`, for no limit.
+  * `weigh` {Function} Returns the weight of an entry, a non-negative integer.
+    Required when `maxWeight` is given, and not allowed otherwise.
+    * `value` {any}
+    * `key` {any}
   * `ttl` {number} The number of milliseconds after which an entry expires,
     from when it was last set. A number greater than `0`. **Default:**
     `Infinity`, which means that entries do not expire.
+  * `ttlUnit` {string} `'milliseconds'`, or `'generations'` for a `ttl` that is
+    a positive integer number of generations. **Default:** `'milliseconds'`.
+  * `advanceEvery` {integer} The number of changes to the cache after which it
+    advances to the next generation, at least `1`. Only allowed with
+    `ttlUnit: 'generations'`. **Default:** `undefined`, to advance only when
+    `advance()` is called.
   * `onEvict` {Function} Called when a value leaves the cache.
     * `value` {any}
     * `key` {any}
     * `reason` {string} `'evict'`, `'expire'`, `'delete'`, `'set'` or
       `'clear'`.
+
+#### `lruCache.advance([count])`
+
+* `count` {integer} The number of generations to advance, at least `1`.
+  **Default:** `1`.
+* Returns: {integer} The new generation.
+
+Advances the generation of a cache with `ttlUnit: 'generations'`. Throws
+[`ERR_INVALID_STATE`][] for other caches.
 
 #### `lruCache.capacity`
 
@@ -709,6 +822,13 @@ Removes all entries.
 
 Calls `callback` for each entry, from the most to the least recently used.
 
+#### `lruCache.generation`
+
+* Type: {integer}
+
+The current generation, which starts at `0`.
+`clear()` does not reset it.
+
 #### `lruCache.get(key)`
 
 * `key` {any}
@@ -730,6 +850,12 @@ Does not mark the entry as used.
 
 * Returns: {Iterator} The keys, from the most to the least recently used.
 
+#### `lruCache.maxWeight`
+
+* Type: {integer|undefined}
+
+The maximum total weight of the entries, or `undefined` when there is none.
+
 #### `lruCache.peek(key)`
 
 * `key` {any}
@@ -750,14 +876,17 @@ cache.
 * `key` {any}
 * `value` {any}
 * `options` {Object}
-  * `ttl` {number} The number of milliseconds after which the entry expires,
-    a number greater than `0`, or `Infinity`. **Default:** the `ttl` of the
-    cache.
+  * `ttl` {number} The time after which the entry expires, in the `ttlUnit` of
+    the cache: a number of milliseconds greater than `0`, a positive integer
+    number of generations, or `Infinity`. **Default:** the `ttl` of the cache.
 * Returns: {LRUCache} The cache.
 
 Adds an entry, or replaces the value of an entry, and marks it as the most
 recently used. The `ttl` of the entry starts again. When the cache is full
 and has no entry for `key`, the least recently used entry is evicted first.
+With a `maxWeight`, the least recently used entries other than this one are
+evicted until its weight fits. A value that weighs more than `maxWeight` is not
+stored.
 
 #### `lruCache.size`
 
@@ -769,6 +898,13 @@ yet.
 #### `lruCache.values()`
 
 * Returns: {Iterator} The values, from the most to the least recently used.
+
+#### `lruCache.weight`
+
+* Type: {integer}
+
+The total weight of the entries, including expired entries that have not been
+removed yet. It is `0` for a cache without a `maxWeight`.
 
 ### Class: `SieveCache`
 
@@ -827,7 +963,9 @@ Sets the visited bit of the entry.
 
 Adds an entry as the newest, or replaces the value of an entry and sets its
 visited bit without moving it. The `ttl` of the entry starts again. When the
-cache is full and has no entry for `key`, an entry is evicted first.
+cache is full and has no entry for `key`, an entry is evicted first. With a
+`maxWeight`, entries other than this one are evicted until its weight fits. A
+value that weighs more than `maxWeight` is not stored.
 
 #### `sieveCache.values()`
 

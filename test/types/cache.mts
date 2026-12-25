@@ -43,8 +43,30 @@ const user: string | undefined = sessions.get('id1')?.user;
 sessions.forEach((v, k, c) => { const cc: SieveCache<string, { user: string }> = c; void [v.user, k, cc]; });
 void user;
 
-// @ts-expect-error: capacity is required
+const weighted = new LRUCache<string, Uint8Array>({
+  maxWeight: 64,
+  weigh: (value, key) => value.byteLength + key.length,
+  ttl: 2,
+  ttlUnit: 'generations',
+  advanceEvery: 100,
+});
+const weight: number = weighted.weight;
+const maxWeight: number | undefined = weighted.maxWeight;
+const generation: number = weighted.generation;
+const advanced: number = weighted.advance() + weighted.advance(2);
+new SieveCache<string, string>({
+  capacity: 10, maxWeight: 64, weigh: (value) => value.length,
+});
+void [weight, maxWeight, generation, advanced];
+
+// @ts-expect-error: capacity or maxWeight is required
 new LRUCache({});
+// @ts-expect-error: maxWeight requires weigh
+new LRUCache({ maxWeight: 1 });
+// @ts-expect-error: weigh requires maxWeight
+new LRUCache({ capacity: 1, weigh: () => 1 });
+// @ts-expect-error: unknown unit
+new LRUCache({ capacity: 1, ttlUnit: 'seconds' });
 // @ts-expect-error: wrong value type
 cache.set('d', 'four');
 // @ts-expect-error: unknown eviction reason
