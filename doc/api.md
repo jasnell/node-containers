@@ -18,7 +18,7 @@ module, loaded from its own subpath, and documented in its own section.
 | `@nodejs/structures/multimap`    | Multimaps, bidirectional maps and counters |
 | `@nodejs/structures/bitset`      | Sets of small integers                     |
 | `@nodejs/structures/filter`      | Bloom and binary fuse filters              |
-| `@nodejs/structures/sketch`      | HyperLogLog and Count-Min sketches         |
+| `@nodejs/structures/sketch`      | Distinct-count and Count-Min sketches      |
 | `@nodejs/structures/trie`        | Prefix trees and pattern matching          |
 
 The modules follow these conventions:
@@ -73,7 +73,7 @@ similar problems, and list the guarantees in which they differ.
 | Combine ranges of values that change, such as a minimum         | [`SegmentTree`][], [`Float64SegmentTree`][]                          | Looping over the range each time               |
 | Find the intervals that overlap a range or contain a point      | [`IntervalTree`][]                                                   | Testing every interval                         |
 | Skip expensive lookups of keys that are not present             | [`BloomFilter`][], [`CountingBloomFilter`][], [`BinaryFuseFilter`][] | A {Set} of every key                           |
-| Count distinct keys in fixed memory                             | [`HyperLogLog`][]                                                    | A {Set} of every key                           |
+| Count distinct keys in fixed memory                             | [`HyperLogLog`][], [`ProgressiveSketch`][]                           | A {Set} of every key                           |
 | Estimate how often keys occur in fixed memory                   | [`CountMinSketch`][]                                                 | A {Map} of counts                              |
 | Reuse objects that are expensive to create                      | [`ObjectPool`][]                                                     | Creating a new object each time                |
 
@@ -141,6 +141,7 @@ integers are connected.
 | `CountingBloomFilter` | Is a key present?           | False positives, set by size                                               | Yes              | Yes    | Yes   |
 | `BinaryFuseFilter`    | Is a key present?           | False positives, about 0.39%                                               | No               | No     | No    |
 | `HyperLogLog`         | How many distinct keys?     | About 1.04 / √(2 \*\* `precision`)                                         | Yes              | No     | Yes   |
+| `ProgressiveSketch`   | How many distinct keys?     | About 1 / √(`capacity` - 2), or none up to `capacity` keys                 | Yes              | No     | Yes   |
 | `CountMinSketch`      | How often does a key occur? | Overestimates by at most `epsilon` × `total`, with probability 1 - `delta` | Yes              | No     | Yes   |
 
 These structures store bits derived from hashes of the keys instead of the
@@ -4176,11 +4177,10 @@ saturate at 15.
 
 The `@nodejs/structures/sketch` module provides sketches: fixed-size summaries
 of a stream of keys that answer questions about it approximately. A
-[`HyperLogLog`][] estimates how many distinct keys there are, and a
-[`CountMinSketch`][] estimates how often each key occurs. Their memory use
-does not grow with the number of keys, unlike a {Set} or a {Map} of
-counters, and sketches built in different threads or processes can be
-merged.
+[`HyperLogLog`][] and a [`ProgressiveSketch`][] estimate how many distinct keys
+there are, and a [`CountMinSketch`][] estimates how often each key occurs. Their
+memory use has a fixed limit, unlike that of a {Set} or a {Map} of counters, and
+sketches built in different threads or processes can be merged.
 
 Keys are strings, numbers, bigints or {ArrayBufferView}s, and are hashed as
 by the [`@nodejs/structures/filter`][] module: numbers are compared with the
@@ -4383,6 +4383,23 @@ counted once. Throws [`ERR_INVALID_ARG_VALUE`][] if `other` has a different
 
 * Type: {integer}
 
+#### `hyperLogLog.reduce(precision)`
+
+* `precision` {integer} From `4` to the `precision` of the sketch.
+* Returns: {HyperLogLog} A new sketch.
+
+Returns a smaller sketch with a lower precision. It is the same as if every key
+had been added to a sketch with that precision, so it can be merged with one:
+
+```js
+const small = new HyperLogLog({ precision: 10 });
+const large = new HyperLogLog({ precision: 14 });
+small.add('a').add('b');
+large.add('b').add('c');
+small.merge(large.reduce(small.precision));
+console.log(small.count()); // 3
+```
+
 #### `hyperLogLog.seed`
 
 * Type: {integer|undefined}
@@ -4392,6 +4409,136 @@ counted once. Throws [`ERR_INVALID_ARG_VALUE`][] if `other` has a different
 #### `hyperLogLog.toUint8Array()`
 
 * Returns: {Uint8Array} A serialized copy of the sketch.
+
+### Class: `ProgressiveSketch`
+
+A sketch that estimates the number of distinct keys, and whose serialized form
+can be cut short and still be used, with a larger error. For example, it can be
+stored once and read only as far as the accuracy that is needed:
+
+```js
+const sketch = new ProgressiveSketch({ capacity: 1024 });
+for (let i = 0; i < 20_000; i++) sketch.add(i);
+
+const bytes = sketch.toUint8Array(); // 8208 bytes
+const small = ProgressiveSketch.fromUint8Array(bytes.subarray(0, 1024));
+console.log(small.size); // 126
+console.log(sketch.count(), small.count()); // Both are close to 20,000
+```
+
+The sketch keeps the `capacity` smallest 64-bit hashes of the keys. As long as
+no hash has been left out, the count is exact. After that, it is an estimate
+from the largest hash that is kept, with a relative standard error of about
+1 / √(`capacity` - 2):
+
+| Hashes | Serialized size | Error |
+| ------ | --------------- | ----- |
+| 64     | 528 bytes       | 12.7% |
+| 256    | 2,064 bytes     | 6.3%  |
+| 1,024  | 8,208 bytes     | 3.1%  |
+| 4,096  | 32,784 bytes    | 1.6%  |
+
+A [`HyperLogLog`][] takes far less memory for the same error. Its serialized
+form can't be cut short, but [`hyperLogLog.reduce()`][] makes it smaller.
+
+#### `new ProgressiveSketch([options])`
+
+* `options` {Object}
+  * `capacity` {integer} The maximum number of hashes to keep, from `2` to
+    `2 ** 24`. **Default:** `1024`.
+  * `seed` {integer} A seed for the hash function, from `0` to
+    `2 ** 32 - 1`. **Default:** `0`.
+  * `secret` {Buffer | ArrayBuffer | TypedArray} A secret key of 16 bytes for the
+    hash function. Instead of `seed`.
+
+#### Static method: `ProgressiveSketch.fromUint8Array(bytes[, options])`
+
+* `bytes` {Uint8Array} The result of [`progressiveSketch.toUint8Array()`][], or
+  the start of it.
+* `options` {Object}
+  * `secret` {Buffer | ArrayBuffer | TypedArray} The secret of the sketch.
+    Required if it was created with one.
+* Returns: {ProgressiveSketch}
+
+If `bytes` has been cut short, the result is the same as a sketch whose
+`capacity` is the number of complete hashes in `bytes`, to which the same keys
+were added. An incomplete hash at the end is ignored.
+
+Throws [`ERR_INVALID_ARG_VALUE`][] if `bytes` is not a serialized
+`ProgressiveSketch`, if it has been cut to fewer than 2 hashes, or if the sketch
+was created with another `secret`.
+
+#### `progressiveSketch.add(key)`
+
+* `key` {string|number|bigint|ArrayBufferView}
+* Returns: {ProgressiveSketch} The sketch.
+
+#### `progressiveSketch.capacity`
+
+* Type: {integer}
+
+The maximum number of hashes to keep. [`progressiveSketch.merge()`][] can reduce
+it.
+
+#### `progressiveSketch.clear()`
+
+Removes all keys. The `capacity` does not change.
+
+#### `progressiveSketch.count()`
+
+* Returns: {integer} The number of distinct keys that have been added. This is
+  an estimate, unless [`progressiveSketch.exact`][] is `true`.
+
+#### `progressiveSketch.exact`
+
+* Type: {boolean}
+
+Whether the sketch has the hash of every key that was added. This is `false`
+once there have been more than `capacity` distinct keys, and for a sketch that
+was created from bytes that had been cut short.
+
+#### `progressiveSketch.merge(other)`
+
+* `other` {ProgressiveSketch} A sketch with the same `seed` or `secret`.
+* Returns: {ProgressiveSketch} The sketch.
+
+Adds the keys of `other`. Keys added to both sketches are counted once. Throws
+[`ERR_INVALID_ARG_VALUE`][] if `other` has a different `seed` or `secret`.
+
+The sketches can have different capacities. If `other` is not exact and has a
+smaller `capacity`, the `capacity` of the sketch is reduced to it, because
+`other` has left out hashes that the larger sketch would need.
+
+#### `progressiveSketch.seed`
+
+* Type: {integer|undefined}
+
+`undefined` if the sketch was created with a `secret`.
+
+#### `progressiveSketch.similarity(other)`
+
+* `other` {ProgressiveSketch} A sketch with the same `seed` or `secret`.
+* Returns: {number} An estimate of the Jaccard similarity of the keys of the two
+  sketches, from `0` to `1`: the number of keys in both, divided by the number
+  of keys in either. If both are empty, `1`.
+
+The result is exact if both sketches are. Otherwise, it is estimated from as
+many hashes as the smallest sketch that is not exact has. Throws
+[`ERR_INVALID_ARG_VALUE`][] if `other` has a different `seed` or `secret`.
+
+#### `progressiveSketch.size`
+
+* Type: {integer}
+
+The number of hashes that are kept, at most `capacity`.
+
+#### `progressiveSketch.toUint8Array()`
+
+* Returns: {Uint8Array} A serialized copy of the sketch.
+
+The result has a header of 16 bytes, and then 8 bytes for each hash, starting
+with the smallest. It can be cut short after any number of bytes that leaves at
+least 2 hashes.
 
 ## Tries
 
@@ -5046,6 +5193,7 @@ parameter with `names` and a `pattern` with a group for each, such as
 [`PersistentSet`]: #class-persistentset
 [`PooledObject`]: #class-pooledobject
 [`PriorityQueue`]: #class-priorityqueue
+[`ProgressiveSketch`]: #class-progressivesketch
 [`RegExp.prototype.exec()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/exec
 [`RingBuffer`]: #class-ringbuffer
 [`SegmentTree`]: #class-segmenttree
@@ -5067,6 +5215,7 @@ parameter with `names` and a `pattern` with a group for each, such as
 [`countingBloomFilter.toUint8Array()`]: #countingbloomfiltertouint8array
 [`crypto.randomBytes()`]: https://nodejs.org/api/crypto.html#cryptorandombytessize-callback
 [`fenwickTree.lowerBound()`]: #fenwicktreelowerboundtarget
+[`hyperLogLog.reduce()`]: #hyperloglogreduceprecision
 [`hyperLogLog.toUint8Array()`]: #hyperloglogtouint8array
 [`intervalTree.overlapping()`]: #intervaltreeoverlappinglow-high
 [`linkedList.has()`]: #linkedlisthashandle
@@ -5092,6 +5241,9 @@ parameter with `names` and a `pattern` with a group for each, such as
 [`patternTrie.lookup()`]: #patterntrielookuppath-select
 [`patternTrie.match()`]: #patterntriematchpath-captures-select
 [`persistentMap.asMutable()`]: #persistentmapasmutable
+[`progressiveSketch.exact`]: #progressivesketchexact
+[`progressiveSketch.merge()`]: #progressivesketchmergeother
+[`progressiveSketch.toUint8Array()`]: #progressivesketchtouint8array
 [`set.entries()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/entries
 [`setMultiMap.count()`]: #setmultimapcountkey
 [`setMultiMap.get()`]: #setmultimapgetkey

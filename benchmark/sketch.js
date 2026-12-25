@@ -2,7 +2,8 @@
 
 // Compares the sketches with the exact structures people use today.
 // distinct: HyperLogLog.add() and a final count() against Set.add() and
-// set.size, over `keys` distinct keys. frequency-add and frequency-estimate:
+// set.size, over `keys` distinct keys. distinct-progressive: the same with
+// ProgressiveSketch. frequency-add and frequency-estimate:
 // CountMinSketch.add() and estimate() against a Map of counters, for a
 // stream over `keys` distinct keys.
 
@@ -11,25 +12,30 @@ const assert = require('node:assert');
 
 const bench = common.createBenchmark(main, {
   impl: ['exact', 'sketch'],
-  op: ['distinct', 'frequency-add', 'frequency-estimate'],
+  op: ['distinct', 'distinct-progressive', 'frequency-add', 'frequency-estimate'],
   keys: [1000, 1000000],
   n: [1e6],
 });
 
 function main({ impl, op, keys, n }) {
-  const { CountMinSketch, HyperLogLog } = require('@nodejs/structures/sketch');
+  const {
+    CountMinSketch,
+    HyperLogLog,
+    ProgressiveSketch,
+  } = require('@nodejs/structures/sketch');
   const strings = [];
   for (let i = 0; i < Math.min(keys, n); i++) strings.push(`item:${i}`);
   const length = strings.length;
   let result = 0;
-  if (op === 'distinct') {
+  if (op === 'distinct' || op === 'distinct-progressive') {
     bench.start();
     if (impl === 'exact') {
       const set = new Set();
       for (let i = 0; i < n; i++) set.add(strings[i % length]);
       result = set.size;
     } else {
-      const sketch = new HyperLogLog();
+      const sketch = op === 'distinct' ?
+        new HyperLogLog() : new ProgressiveSketch();
       for (let i = 0; i < n; i++) sketch.add(strings[i % length]);
       result = sketch.count();
     }

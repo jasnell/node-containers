@@ -1,6 +1,7 @@
 import {
   CountMinSketch,
   HyperLogLog,
+  ProgressiveSketch,
   type CountMinSketchUpdate,
   type SketchKey,
 } from '@nodejs/structures/sketch';
@@ -55,3 +56,24 @@ HyperLogLog.fromUint8Array(new HyperLogLog({ secret }).toUint8Array(),
 CountMinSketch.fromUint8Array(
   new CountMinSketch({ width: 8, secret }).toUint8Array(),
   { secret: Buffer.from(secret) });
+
+const reduced: HyperLogLog = precise.reduce(12);
+// @ts-expect-error: reduce() needs a precision.
+precise.reduce();
+
+const progressive = new ProgressiveSketch({ capacity: 256, seed: 1 });
+progressive.add('a').add(1n).merge(new ProgressiveSketch()).clear();
+const cut: ProgressiveSketch = ProgressiveSketch.fromUint8Array(
+  progressive.toUint8Array().subarray(0, 1024));
+const numbers: number[] =
+  [cut.count(), cut.size, cut.capacity, cut.similarity(progressive)];
+const isExact: boolean = cut.exact;
+const tag: 'ProgressiveSketch' = cut[Symbol.toStringTag];
+ProgressiveSketch.fromUint8Array(
+  new ProgressiveSketch({ secret }).toUint8Array(), { secret });
+// @ts-expect-error: capacity is read-only.
+cut.capacity = 1;
+// @ts-expect-error: a sketch merges its own kind.
+cut.merge(visitors);
+
+void [reduced, numbers, isExact, tag];

@@ -1,7 +1,7 @@
 /**
- * Sketches: fixed-size summaries of a stream of keys. A HyperLogLog
- * estimates how many distinct keys there are, and a Count-Min sketch
- * estimates how often each key occurs.
+ * Sketches: fixed-size summaries of a stream of keys. A HyperLogLog and a
+ * ProgressiveSketch estimate how many distinct keys there are, and a
+ * Count-Min sketch estimates how often each key occurs.
  * @module @nodejs/structures/sketch
  */
 
@@ -115,6 +115,25 @@ export interface HyperLogLogOptions {
   secret?: ArrayBufferLike | NodeJS.TypedArray;
 }
 
+/** Options for `new ProgressiveSketch()`. */
+export interface ProgressiveSketchOptions {
+  /**
+   * The maximum number of hashes to keep, from `2` to `2 ** 24`.
+   * @default 1024
+   */
+  capacity?: number;
+  /**
+   * A seed for the hash function, from `0` to `2 ** 32 - 1`.
+   * @default 0
+   */
+  seed?: number;
+  /**
+   * A secret key of 16 bytes for the hash function, instead of `seed`. It is
+   * not part of the serialized bytes.
+   */
+  secret?: ArrayBufferLike | NodeJS.TypedArray;
+}
+
 /**
  * A Count-Min sketch: a table of `depth` rows of `width` counters. An
  * estimate is never less than the true count, and with probability
@@ -202,10 +221,74 @@ export class HyperLogLog {
    */
   merge(other: HyperLogLog): this;
 
+  /**
+   * Returns a new sketch with a lower precision, which is the same as if every
+   * key had been added to a sketch with that precision.
+   * @param precision From `4` to the `precision` of the sketch.
+   */
+  reduce(precision: number): HyperLogLog;
+
   /** Returns a serialized copy of the sketch. */
   toUint8Array(): Uint8Array;
 
   readonly [Symbol.toStringTag]: 'HyperLogLog';
+}
+
+/**
+ * A sketch of the `capacity` smallest hashes of the keys, which estimates the
+ * number of distinct keys with a relative standard error of about
+ * 1 / √(`capacity` - 2). Its serialized form can be cut short and still be
+ * used, with a larger error.
+ */
+export class ProgressiveSketch {
+  constructor(options?: ProgressiveSketchOptions);
+
+  /**
+   * Creates a sketch from the result of `toUint8Array()`, or from the start of
+   * it with at least 2 hashes. Throws `ERR_INVALID_ARG_VALUE` if `bytes` is
+   * neither.
+   */
+  static fromUint8Array(bytes: Uint8Array, options?: SketchFromOptions): ProgressiveSketch;
+
+  /** The maximum number of hashes to keep. */
+  readonly capacity: number;
+  /** Whether no hash has been left out, which makes `count()` exact. */
+  readonly exact: boolean;
+  /** The seed, or `undefined` if the sketch was created with a `secret`. */
+  readonly seed: number | undefined;
+  /** The number of hashes that are kept. */
+  readonly size: number;
+
+  /** Adds `key`, and returns the sketch. */
+  add(key: SketchKey): this;
+
+  /** Removes all keys. */
+  clear(): void;
+
+  /**
+   * Returns the number of distinct keys that have been added: an estimate,
+   * unless `exact` is `true`.
+   */
+  count(): number;
+
+  /**
+   * Adds the keys of `other`, which must have the same `seed` or `secret`, and
+   * returns the sketch. If `other` is not exact, `capacity` is reduced to that
+   * of `other` if it is smaller.
+   */
+  merge(other: ProgressiveSketch): this;
+
+  /**
+   * Returns an estimate of the Jaccard similarity of the keys of two sketches
+   * with the same `seed` or `secret`: the number of keys in both, divided by
+   * the number of keys in either.
+   */
+  similarity(other: ProgressiveSketch): number;
+
+  /** Returns a serialized copy of the sketch. */
+  toUint8Array(): Uint8Array;
+
+  readonly [Symbol.toStringTag]: 'ProgressiveSketch';
 }
 
 // Only the declarations marked `export` above are exports of the module.

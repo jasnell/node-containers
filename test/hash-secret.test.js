@@ -11,6 +11,7 @@ const {
 const {
   CountMinSketch,
   HyperLogLog,
+  ProgressiveSketch,
 } = require('@nodejs/structures/sketch');
 
 const secret = Uint8Array.from({ length: 16 }, (_, i) => 0xa0 + i);
@@ -36,6 +37,8 @@ const classes = [
     fill(new CountMinSketch({ width: 300, ...options }))],
   [HyperLogLog, (options) =>
     fill(new HyperLogLog({ precision: 8, ...options }))],
+  [ProgressiveSketch, (options) =>
+    fill(new ProgressiveSketch({ capacity: 100, ...options }))],
 ];
 
 for (const [Class, create] of classes) {
@@ -152,4 +155,23 @@ test('secrets are not shown', () => {
     const filter = new BloomFilter({ secret: value, expectedItems: 1 });
     assert.doesNotMatch(inspect(filter, { showHidden: true }), shown);
   }
+});
+
+test('HyperLogLog: reduce() keeps the secret', () => {
+  const reduced = fill(new HyperLogLog({ precision: 8, secret })).reduce(6);
+  assert.strictEqual(reduced.seed, undefined);
+  assert.deepStrictEqual(
+    reduced.toUint8Array(),
+    fill(new HyperLogLog({ precision: 6, secret })).toUint8Array());
+});
+
+test('ProgressiveSketch: cutting the bytes of a sketch with a secret', () => {
+  const bytes =
+    fill(new ProgressiveSketch({ capacity: 100, secret })).toUint8Array();
+  const cut = bytes.subarray(0, 16 + 50 * 8);
+  assert.deepStrictEqual(
+    ProgressiveSketch.fromUint8Array(cut, { secret }).toUint8Array(),
+    fill(new ProgressiveSketch({ capacity: 50, secret })).toUint8Array());
+  assert.throws(() => ProgressiveSketch.fromUint8Array(cut),
+                { code: 'ERR_INVALID_ARG_VALUE' });
 });

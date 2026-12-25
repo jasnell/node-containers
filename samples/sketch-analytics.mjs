@@ -4,12 +4,17 @@
 // A HyperLogLog estimates how many distinct keys it has seen in a few
 // kilobytes, however many there are, where a Set would hold every key. Two of
 // them merge into one that counts the union, so daily counts can be combined
-// into a weekly count without double-counting returning visitors. A
+// into a weekly count without double-counting returning visitors. The start of
+// a serialized ProgressiveSketch is a sketch too, with a larger error. A
 // CountMinSketch estimates how often each key occurs, never below the true
 // count.
 
 import assert from 'node:assert/strict';
-import { CountMinSketch, HyperLogLog } from '@nodejs/structures/sketch';
+import {
+  CountMinSketch,
+  HyperLogLog,
+  ProgressiveSketch,
+} from '@nodejs/structures/sketch';
 
 // 7 days of 20,000 visitors each, half of whom come back every day.
 const days = [];
@@ -27,6 +32,22 @@ const actual = 10_000 + 7 * 10_000;
 const estimate = week.count();
 console.log(`distinct visitors this week: ~${estimate} (actually ${actual})`);
 assert.ok(Math.abs(estimate - actual) / actual < 0.03);
+
+// A smaller sketch for long-term storage, made without the visitors.
+const archived = week.reduce(10); // 1 KB
+console.log(`from the archived sketch: ~${archived.count()}`);
+assert.ok(Math.abs(archived.count() - actual) / actual < 0.15);
+
+// Store one sketch, and read as much of it as the accuracy needs.
+const progressive = new ProgressiveSketch({ capacity: 4096 });
+for (let i = 0; i < actual; i++) progressive.add(`visitor-${i}`);
+const stored = progressive.toUint8Array(); // 32 KB
+for (const length of [1024, 8192, stored.length]) {
+  const sketch = ProgressiveSketch.fromUint8Array(stored.subarray(0, length));
+  console.log(`from ${length} bytes: ~${sketch.count()}`);
+  assert.ok(Math.abs(sketch.count() - actual) / actual <
+            4 / Math.sqrt(sketch.size - 2));
+}
 
 // Page views, with errors of at most 0.1% of all views, 99% of the time.
 const views = new CountMinSketch({
