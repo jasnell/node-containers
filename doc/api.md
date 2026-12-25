@@ -11,7 +11,7 @@ module, loaded from its own subpath, and documented in its own section.
 | `@nodejs/structures/range`       | Range sums, interval trees and range sets  |
 | `@nodejs/structures/heap`        | Priority queues                            |
 | `@nodejs/structures/disjointset` | Disjoint sets (union-find)                 |
-| `@nodejs/structures/persistent`  | Persistent (immutable) maps and sets       |
+| `@nodejs/structures/persistent`  | Persistent (immutable) maps, sets, lists   |
 | `@nodejs/structures/sortedmap`   | Sorted maps and sets                       |
 | `@nodejs/structures/linkedlist`  | Doubly linked lists                        |
 | `@nodejs/structures/pool`        | Object pools                               |
@@ -65,6 +65,7 @@ similar problems, and list the guarantees in which they differ.
 | Find string keys by prefix                                      | [`Trie`][], [`FrozenTrie`][]                                         | Calling `startsWith()` on every key            |
 | Find the pattern with wildcards that matches a path or topic    | [`PatternTrie`][]                                                    | Testing every pattern or regular expression    |
 | Keep old versions, or share state that must not change          | [`PersistentMap`][], [`PersistentSet`][]                             | Copying a {Map} or an object on every change   |
+| Keep old versions of a list, such as an undo history            | [`PersistentList`][]                                                 | Copying an array on every change               |
 | Map a key to several values                                     | [`MultiMap`][]                                                       | A {Map} of arrays                              |
 | Map a key to a set of distinct values                           | [`SetMultiMap`][]                                                    | A {Map} of {Set}s                              |
 | Look up a one-to-one mapping in both directions                 | [`BiMap`][]                                                          | Two {Map}s kept in step                        |
@@ -99,7 +100,8 @@ A [`RingBuffer`][] is the general-purpose choice. A [`SlidingWindow`][] can
 only add at the back, so it skips the checks that a `RingBuffer` needs to grow
 or to remove from either end, and pushing into a full window is faster. A
 [`LinkedList`][] is the only one that removes or moves an item in the middle in
-constant time, through the handle that inserting it returned.
+constant time, through the handle that inserting it returned. A
+[`PersistentList`][] does so by index in logarithmic time, and returns a new list.
 
 #### Maps
 
@@ -217,17 +219,18 @@ follow changes:
 | `PriorityQueue` and the other priority queues      | Unspecified; `drain()` in priority order | No: throws if the queue changes   |
 | `DisjointSet` and `KeyedDisjointSet` `groups()`    | Unspecified                              | No: a snapshot                    |
 | `PersistentMap`, `PersistentSet`, `FrozenTrie`     | Fixed for each map                       | Never changes                     |
+| `PersistentList`                                   | By index                                 | Never changes                     |
 
 An iterator of a [`LinkedList`][] or a [`MultiMap`][] that is paused while more
 than 8192 items are removed (or, in a list, moved) throws
 [`ERR_INVALID_STATE`][]. An [`ObjectPool`][], the filters, the sketches and
-the [`PersistentMapBuilder`][] and [`PersistentSetBuilder`][] can't be
-iterated.
+the builders [`PersistentListBuilder`][], [`PersistentMapBuilder`][] and
+[`PersistentSetBuilder`][] can't be iterated.
 
 #### Changes
 
-[`PersistentMap`][], [`PersistentSet`][], [`FrozenTrie`][] and
-[`BinaryFuseFilter`][] can't change after they are created, so they can be
+[`PersistentList`][], [`PersistentMap`][], [`PersistentSet`][],
+[`FrozenTrie`][] and [`BinaryFuseFilter`][] can't change after they are created, so they can be
 shared freely. Every other structure changes in place.
 
 When a function that a structure calls throws, the structures differ:
@@ -2324,17 +2327,16 @@ The number of keys.
 Merges the set that contains `a` with the set that contains `b`. Keys that
 have not been added are added first.
 
-## Persistent maps and sets
+## Persistent maps, sets and lists
 
-The `@nodejs/structures/persistent` module provides immutable maps and sets.
-Instead of changing the map, `set()` and `delete()` return a new map, and the
-original map is left as it was. The new map shares almost all of its
-structure with the original, so an update takes time and memory proportional
-to the logarithm of the size of the map, rather than copying the whole map
-as `new Map(map).set(key, value)` or `{ ...object, [key]: value }` do. This
-makes it cheap to keep old versions, for example for undo history, for
-snapshots that other code can read safely, or for detecting changes by
-comparing references.
+The `@nodejs/structures/persistent` module provides immutable maps, sets and
+lists. Instead of changing the map, `set()` and `delete()` return a new map, and
+the original map is left as it was. The new map shares almost all of its
+structure with the original, so an update takes time and memory proportional to
+the logarithm of the size of the map, rather than copying the whole map as `new
+Map(map).set(key, value)` or `{ ...object, [key]: value }` do. This makes it
+cheap to keep old versions, for example for undo history, for snapshots that
+other code can read safely, or for detecting changes by comparing references.
 
 ```mjs
 import { PersistentMap } from '@nodejs/structures/persistent';
@@ -2399,13 +2401,214 @@ const updated = map.withMutations((b) => {
 console.log(updated.size); // 999
 ```
 
-Maps and sets can't change, so their iterators are never affected by
-updates. They iterate in an order that is determined by the hashes of the
-keys, not in insertion order. The order is the same for every iteration of
-a given map, but it is otherwise unspecified, and it can differ between
-processes, because hashes depend on random numbers. Two maps with the same
-keys usually, but not always, iterate in the same order. Builders can't be
-iterated; call `freeze()` first.
+Maps, sets and lists can't change, so their iterators are never affected by
+updates. Maps and sets iterate in an order that is determined by the hashes of
+the keys, not in insertion order. The order is the same for every iteration of a
+given map, but it is otherwise unspecified, and it can differ between processes,
+because hashes depend on random numbers. Two maps with the same keys usually,
+but not always, iterate in the same order. Builders can't be iterated; call
+`freeze()` first.
+
+### Class: `PersistentList`
+
+An immutable list. Items are found by their index, and can be replaced, inserted
+and removed anywhere in the list. As the versions of a list share their
+structure, each version in the undo history of a list of 10,000 items takes one or
+two kilobytes, instead of the 80 kilobytes that a copy of an array takes.
+
+```mjs
+import { PersistentList } from '@nodejs/structures/persistent';
+
+const v1 = PersistentList.from(['title', 'text']);
+const v2 = v1.splice(1, 0, 'author', 'date');
+const v3 = v2.set(-1, 'new text');
+console.log([...v3]); // [ 'title', 'author', 'date', 'new text' ]
+console.log([...v2]); // [ 'title', 'author', 'date', 'text' ]
+console.log(v1.at(1)); // 'text'
+```
+
+```cjs
+const { PersistentList } = require('@nodejs/structures/persistent');
+
+const v1 = PersistentList.from(['title', 'text']);
+const v2 = v1.splice(1, 0, 'author', 'date');
+const v3 = v2.set(-1, 'new text');
+console.log([...v3]); // [ 'title', 'author', 'date', 'new text' ]
+console.log([...v2]); // [ 'title', 'author', 'date', 'text' ]
+console.log(v1.at(1)); // 'text'
+```
+
+The methods return a new list where those of an array with the same name change
+the array. To remove the last item, use `slice(0, -1)`.
+
+The items are in a tree in which each node has up to 32 children. All methods
+that read or change a part of the list take time proportional to the logarithm of
+its size. Reading an item takes the least time in a list that was created from
+an iterable and only had items replaced or added at the end. A list can hold up to
+`2 ** 30` items.
+
+For lists of up to a few hundred items, copying an array with `array.with()` or
+`array.toSpliced()` takes about as much time as changing a `PersistentList`.
+
+#### `new PersistentList([items])`
+
+* `items` {Iterable}
+
+Takes linear time, unless `items` is a `PersistentList`.
+
+#### Static method: `PersistentList.from(items)`
+
+* `items` {Iterable}
+* Returns: {PersistentList}
+
+The same as `new PersistentList(items)`.
+
+#### `persistentList.asMutable()`
+
+* Returns: {PersistentListBuilder} A builder that starts with the items of
+  this list. Changing the builder doesn't change this list.
+
+#### `persistentList.at(index)`
+
+* `index` {number} A negative index counts back from the end of the list.
+* Returns: {any} The item, or `undefined` when `index` is out of range.
+
+#### `persistentList.concat(items)`
+
+* `items` {Iterable} Not a single item, unlike for `array.concat()`.
+* Returns: {PersistentList} A list with `items` added at the end, or this list if
+  there are none.
+
+When `items` is a `PersistentList`, the result shares the structure of both lists,
+so this takes logarithmic time. Together with `slice()`, this can move or insert
+large parts of a list without copying them.
+
+#### `persistentList.entries()`
+
+* Returns: {Iterator} The `[index, item]` pairs.
+
+#### `persistentList.forEach(callback[, thisArg])`
+
+* `callback` {Function}
+  * `item` {any}
+  * `index` {number}
+  * `list` {PersistentList}
+* `thisArg` {any}
+
+Calls `callback` for each item, in order.
+
+#### `persistentList.keys()`
+
+* Returns: {Iterator} The indices.
+
+#### `persistentList.push(value)`
+
+* `value` {any}
+* Returns: {PersistentList} A list with `value` added at the end.
+
+#### `persistentList.set(index, value)`
+
+* `index` {number} A negative index counts back from the end of the list.
+* `value` {any}
+* Returns: {PersistentList} A list in which the item at `index` is `value`, or
+  this list if it already is, as compared by [`Object.is()`][].
+
+Throws [`ERR_OUT_OF_RANGE`][] when `index` is out of range.
+
+#### `persistentList.size`
+
+* Type: {number}
+
+The number of items.
+
+#### `persistentList.slice([start[, end]])`
+
+* `start` {number} **Default:** `0`.
+* `end` {number} **Default:** `size`.
+* Returns: {PersistentList} A list with the items from `start` up to but not
+  including `end`, or this list if that is all of them.
+
+The arguments are the same as for `array.slice()`.
+
+#### `persistentList.splice(start[, deleteCount[, ...items]])`
+
+* `start` {number} A negative number counts back from the end of the list.
+* `deleteCount` {number} **Default:** all items from `start`.
+* `...items` {any} Items to insert at `start`.
+* Returns: {PersistentList} A list in which `deleteCount` items from `start` are
+  replaced by `items`, or this list if nothing is removed or inserted.
+
+The arguments are the same as for `array.toSpliced()`. The result is the new list,
+and not the removed items.
+
+#### `persistentList.toArray()`
+
+* Returns: {any\[]} A new array of the items.
+
+#### `persistentList.values()`
+
+* Returns: {Iterator} The items.
+
+`persistentList[Symbol.iterator]()` is the same function.
+
+#### `persistentList.withMutations(fn)`
+
+* `fn` {Function}
+  * `builder` {PersistentListBuilder}
+* Returns: {PersistentList} The list that `fn` built, or this list if `fn`
+  changed nothing.
+
+Calls `fn` with the builder returned by `asMutable()`, and returns the result
+of its `freeze()` method.
+
+### Class: `PersistentListBuilder`
+
+A mutable list that builds a [`PersistentList`][]. Adding items at the end is
+much faster than for a `PersistentList`, and replacing many items is about twice
+as fast. `splice()` takes the same time for both.
+
+#### `new PersistentListBuilder()`
+
+Creates an empty builder. Use [`persistentList.asMutable()`][] to start from
+the items of a list.
+
+#### `persistentListBuilder.at(index)`
+
+* `index` {number} A negative index counts back from the end of the list.
+* Returns: {any} The item, or `undefined` when `index` is out of range.
+
+#### `persistentListBuilder.freeze()`
+
+* Returns: {PersistentList}
+
+Returns a list with the items of the builder. If nothing has changed since
+the builder was created by `asMutable()`, or since the last call to
+`freeze()`, the same list is returned. The builder can still be used
+afterwards, and changing it doesn't change the lists that it returned.
+
+#### `persistentListBuilder.push(value)`
+
+* `value` {any}
+* Returns: {PersistentListBuilder} The builder.
+
+#### `persistentListBuilder.set(index, value)`
+
+* `index` {number} A negative index counts back from the end of the list.
+* `value` {any}
+* Returns: {PersistentListBuilder} The builder.
+
+Throws [`ERR_OUT_OF_RANGE`][] when `index` is out of range.
+
+#### `persistentListBuilder.size`
+
+* Type: {number}
+
+#### `persistentListBuilder.splice(start[, deleteCount[, ...items]])`
+
+* `start` {number} A negative number counts back from the end of the list.
+* `deleteCount` {number} **Default:** all items from `start`.
+* `...items` {any} Items to insert at `start`.
+* Returns: {PersistentListBuilder} The builder.
 
 ### Class: `PersistentMap`
 
@@ -6016,6 +6219,8 @@ Throws [`ERR_INVALID_ARG_TYPE`][] when `value` is of another type, and
 [`Object.is()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/is
 [`ObjectPool`]: #class-objectpool
 [`PatternTrie`]: #class-patterntrie
+[`PersistentListBuilder`]: #class-persistentlistbuilder
+[`PersistentList`]: #class-persistentlist
 [`PersistentMapBuilder`]: #class-persistentmapbuilder
 [`PersistentMap`]: #class-persistentmap
 [`PersistentSetBuilder`]: #class-persistentsetbuilder
@@ -6073,6 +6278,7 @@ Throws [`ERR_INVALID_ARG_TYPE`][] when `value` is of another type, and
 [`objectPool.release()`]: #objectpoolreleaseobject
 [`patternTrie.lookup()`]: #patterntrielookuppath-select
 [`patternTrie.match()`]: #patterntriematchpath-captures-select
+[`persistentList.asMutable()`]: #persistentlistasmutable
 [`persistentMap.asMutable()`]: #persistentmapasmutable
 [`progressiveSketch.exact`]: #progressivesketchexact
 [`progressiveSketch.merge()`]: #progressivesketchmergeother

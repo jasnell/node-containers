@@ -27,7 +27,7 @@ package:
 | `@nodejs/structures/range`       | Range sums, interval trees and range sets  |
 | `@nodejs/structures/heap`        | Priority queues                            |
 | `@nodejs/structures/disjointset` | Disjoint sets (union-find)                 |
-| `@nodejs/structures/persistent`  | Persistent (immutable) maps and sets       |
+| `@nodejs/structures/persistent`  | Persistent (immutable) maps, sets, lists   |
 | `@nodejs/structures/sortedmap`   | Sorted maps and sets                       |
 | `@nodejs/structures/linkedlist`  | Doubly linked lists                        |
 | `@nodejs/structures/pool`        | Object pools                               |

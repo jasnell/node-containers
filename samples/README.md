@@ -25,6 +25,7 @@ node samples/cache-memoize.mjs
 | [`heap-top-k.mjs`](./heap-top-k.mjs)                                   | `Float64PriorityQueue`, `PriorityQueue`              | The _k_ largest of a stream, and jobs by deadline               |
 | [`disjointset-groups.mjs`](./disjointset-groups.mjs)                   | `KeyedDisjointSet`, `DisjointSet`                    | Merging accounts that share emails, and counting islands        |
 | [`persistent-undo.mjs`](./persistent-undo.mjs)                         | `PersistentMap`                                      | Undo and redo with versions that share their entries            |
+| [`persistent-list-undo.mjs`](./persistent-list-undo.mjs)               | `PersistentList`                                     | Undo for the lines of a text, and moving parts of it            |
 | [`sortedmap-time-series.mjs`](./sortedmap-time-series.mjs)             | `SortedMap`                                          | Time ranges, the latest at a time, and expiring old entries     |
 | [`sortedmap-order-book.mjs`](./sortedmap-order-book.mjs)               | `SortedMap`                                          | A comparator for descending order, and changing while iterating |
 | [`linkedlist-idle-connections.mjs`](./linkedlist-idle-connections.mjs) | `LinkedList`                                         | Handles that move and remove items in constant time             |
