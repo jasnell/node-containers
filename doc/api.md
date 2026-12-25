@@ -72,6 +72,7 @@ similar problems, and list the guarantees in which they differ.
 | Count occurrences of keys                                       | [`Counter`][]                                                        | A {Map} of counts                              |
 | Number keys from 0, to use them as indices into arrays          | [`KeyIndex`][]                                                       | A {Map} of integers and an array of keys       |
 | Hold a dense set of small non-negative integers                 | [`BitSet`][]                                                         | A {Set} of numbers                             |
+| Hold a sparse set of integers, or one that is dense in places   | [`CompressedBitSet`][]                                               | A {Set} of numbers, or a [`BitSet`][]          |
 | Hold large or many ranges of integers, or find what is missing  | [`RangeSet`][], [`BigIntRangeSet`][]                                 | A {Set} of every integer, or a sorted array    |
 | Group items that are transitively connected                     | [`DisjointSet`][], [`KeyedDisjointSet`][]                            | Merging arrays or sets of members              |
 | Sum ranges of numbers that change                               | [`FenwickTree`][]                                                    | Summing the range each time                    |
@@ -144,11 +145,14 @@ slower for numbers.
 #### Sets of integers
 
 A [`BitSet`][] takes one bit for each integer up to the largest one it holds,
-and combines sets 32 integers at a time. It is smaller and faster than a
-{Set} when the integers are dense, and larger when a few integers are spread
-over a wide range. A [`RangeSet`][] takes a few tens of bytes for each separate
-range, however long it is, so it is smaller when the ranges are long or far
-apart, and it also holds negative integers and integers over 32 bits. A
+and combines sets 32 integers at a time. It is smaller and faster than a {Set}
+when the integers are dense, and larger when a few integers are spread over a
+wide range. A [`CompressedBitSet`][] stores each part of the range in the way
+that suits it, so it is small in both cases, unless there is less than about one
+member in 4000 integers. Its set operations are fast, but looking up and adding
+integers takes longer. A [`RangeSet`][] takes a few tens of bytes for each
+separate range, however long it is, so it is smaller when the ranges are long or
+far apart, and it also holds negative integers and integers over 32 bits. A
 [`DisjointSet`][] does not record membership but which integers are connected.
 
 A [`KeyIndex`][] gives any other keys the integers that these need. A
@@ -195,7 +199,8 @@ structures:
   {ArrayBufferView}s, and treat keys of different types as different keys.
 * A [`PriorityQueue`][] without a `compare` function accepts numbers, bigints
   and strings.
-* A [`DisjointSet`][], a [`BitSet`][] and a [`RangeSet`][] hold integers.
+* A [`DisjointSet`][], a [`BitSet`][], a [`CompressedBitSet`][] and a
+  [`RangeSet`][] hold integers.
 
 #### Iteration
 
@@ -215,6 +220,7 @@ follow changes:
 | `RangeSet`                                         | Ascending ranges                         | Yes, after the current position   |
 | `Trie`                                             | UTF-16 code-unit order                   | Yes, after the current position   |
 | `BitSet`                                           | Ascending                                | Yes, after the current position   |
+| `CompressedBitSet`                                 | Ascending                                | Yes, after the current position   |
 | `FenwickTree`, `SegmentTree`, `Float64SegmentTree` | By index                                 | Values are read when reached      |
 | `PriorityQueue` and the other priority queues      | Unspecified; `drain()` in priority order | No: throws if the queue changes   |
 | `DisjointSet` and `KeyedDisjointSet` `groups()`    | Unspecified                              | No: a snapshot                    |
@@ -264,6 +270,9 @@ with `fromUint8Array()`. Filters and sketches with the same parameters can be
 merged with `merge()`, except a [`BinaryFuseFilter`][]. The serialized bytes do
 not depend on the platform or on the version of Node.js. A [`TopK`][] can be
 merged, but not serialized, because its keys can be of any type.
+
+A [`CompressedBitSet`][] has the same methods to serialize it, in a format that
+libraries for other languages can read.
 
 #### Untrusted keys
 
@@ -4234,6 +4243,10 @@ largest one it holds, so it uses much less memory than a {Set} of numbers
 when the integers are dense: flags indexed by an ID, free slots in a table,
 or IPv4 addresses.
 
+When the integers are sparse, or dense only in some places, a
+[`CompressedBitSet`][] takes less memory, and skips the empty parts in the set
+operations. It can also be serialized.
+
 ```mjs
 import { BitSet } from '@nodejs/structures/bitset';
 
@@ -4457,6 +4470,113 @@ Adds the members of `other` to this set.
 * Returns: {Iterator} The members, in ascending order.
 
 `bitSet[Symbol.iterator]()` is the same function.
+
+### Class: `CompressedBitSet`
+
+A set of integers from `0` to `2 ** 32 - 1`, stored as a [Roaring bitmap][]. A
+[`BitSet`][] takes memory for all integers up to its largest member. A
+`CompressedBitSet` divides them into blocks of 65,536, and stores each block
+that has members in the way that suits them:
+
+* An array of up to 4096 members, which takes 2 bytes for each member.
+* A bitmap, which takes 8 KiB.
+* The first and last members of ranges, which takes 4 bytes for each range.
+
+This makes it suitable for the document IDs in a search index, for the rows that
+a query selects, and for other sets of integers that are not dense everywhere.
+
+```mjs
+import { CompressedBitSet } from '@nodejs/structures/bitset';
+
+// The ids of the documents that contain a word.
+const index = new Map([
+  ['bit', CompressedBitSet.from([12, 70_000, 4_000_000_000])],
+  ['set', CompressedBitSet.from([12, 13, 4_000_000_000])],
+]);
+const both = index.get('bit').intersection(index.get('set'));
+console.log([...both]); // [ 12, 4000000000 ]
+
+const bytes = both.toUint8Array(); // 28 bytes
+console.log(CompressedBitSet.fromUint8Array(bytes).has(12)); // true
+```
+
+```cjs
+const { CompressedBitSet } = require('@nodejs/structures/bitset');
+
+// The ids of the documents that contain a word.
+const index = new Map([
+  ['bit', CompressedBitSet.from([12, 70_000, 4_000_000_000])],
+  ['set', CompressedBitSet.from([12, 13, 4_000_000_000])],
+]);
+const both = index.get('bit').intersection(index.get('set'));
+console.log([...both]); // [ 12, 4000000000 ]
+
+const bytes = both.toUint8Array(); // 28 bytes
+console.log(CompressedBitSet.fromUint8Array(bytes).has(12)); // true
+```
+
+Each block takes about 300 bytes in addition to its members. So when a set has
+less than about one in 4000 of the integers in the blocks that it uses, such as
+random 32-bit identifiers, a {Set} takes less memory.
+
+It has the methods of [`BitSet`][], which take and return a `CompressedBitSet`
+instead, and members are visited in the same way. There are these differences:
+
+* The constructor takes no `capacity`.
+* `add()`, `delete()`, `has()` and `toggle()` search for the block and then in
+  it, so they are slower than those of a `BitSet`, and can be slower than those
+  of a {Set}. Adding a member before existing ones moves the ones after it in
+  its block. To create a set from many integers that are not in order, use
+  `CompressedBitSet.from()`, which sorts them first.
+* The set operations skip the blocks that only one of the sets has when these do
+  not matter, and combine arrays and ranges without expanding them.
+* The methods below are only available on a `CompressedBitSet`.
+
+#### `new CompressedBitSet()`
+
+Creates an empty set.
+
+#### Static method: `CompressedBitSet.from(iterable)`
+
+* `iterable` {Iterable} Integers from `0` to `2 ** 32 - 1`.
+* Returns: {CompressedBitSet}
+
+Creates a set that holds each integer of `iterable`.
+
+#### Static method: `CompressedBitSet.fromUint8Array(bytes)`
+
+* `bytes` {Uint8Array} The result of [`compressedBitSet.toUint8Array()`][], or a
+  Roaring bitmap that another library has serialized in the same format.
+* Returns: {CompressedBitSet}
+
+Throws [`ERR_INVALID_ARG_VALUE`][] if `bytes` is not a valid Roaring bitmap. All
+of it is checked, so it can come from an untrusted source.
+
+#### `compressedBitSet.intersectionSize(other)`
+
+* `other` {CompressedBitSet}
+* Returns: {integer} The number of members that are in both sets.
+
+The same as `compressedBitSet.intersection(other).size`, without creating a set.
+
+#### `compressedBitSet.optimize()`
+
+* Returns: {CompressedBitSet} The set.
+
+Stores each block in the way that takes the least memory, and releases memory
+that is reserved for more members. The set does the first on its own when a
+block no longer fits, and when it creates a block for the result of an
+operation, but it does not look for ranges in a bitmap. Call this after a set
+has been filled and before it is kept for a long time or serialized. The set can
+still be changed.
+
+#### `compressedBitSet.toUint8Array()`
+
+* Returns: {Uint8Array} A serialized copy of the set.
+
+The bytes are in the portable format of the [Roaring format specification][],
+which the Roaring libraries for C, C++, Go, Java, Python, Rust and other
+languages can read.
 
 ## Membership filters
 
@@ -6175,6 +6295,8 @@ Throws [`ERR_INVALID_ARG_TYPE`][] when `value` is of another type, and
 [Collected values]: #collected-values
 [MQTT topic filters]: https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html
 [Pattern syntax functions]: #pattern-syntax-functions
+[Roaring bitmap]: https://roaringbitmap.org/
+[Roaring format specification]: https://github.com/RoaringBitmap/RoaringFormatSpec
 [SIEVE]: https://www.usenix.org/conference/nsdi24/presentation/zhang-yazhuo
 [SameValueZero]: https://tc39.es/ecma262/#sec-samevaluezero
 [SipHash]: https://en.wikipedia.org/wiki/SipHash
@@ -6190,6 +6312,7 @@ Throws [`ERR_INVALID_ARG_TYPE`][] when `value` is of another type, and
 [`BinaryFuseFilter`]: #class-binaryfusefilter
 [`BitSet`]: #class-bitset
 [`BloomFilter`]: #class-bloomfilter
+[`CompressedBitSet`]: #class-compressedbitset
 [`CountMinSketch`]: #class-countminsketch
 [`Counter`]: #class-counter
 [`CountingBloomFilter`]: #class-countingbloomfilter
@@ -6247,6 +6370,7 @@ Throws [`ERR_INVALID_ARG_TYPE`][] when `value` is of another type, and
 [`bitSet.values()`]: #bitsetvalues
 [`bloomFilter.estimateSize()`]: #bloomfilterestimatesize
 [`bloomFilter.toUint8Array()`]: #bloomfiltertouint8array
+[`compressedBitSet.toUint8Array()`]: #compressedbitsettouint8array
 [`countMinSketch.add()`]: #countminsketchaddkey-count
 [`countMinSketch.toUint8Array()`]: #countminsketchtouint8array
 [`countingBloomFilter.toUint8Array()`]: #countingbloomfiltertouint8array

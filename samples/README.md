@@ -34,6 +34,7 @@ node samples/cache-memoize.mjs
 | [`multimap-bimap-counter.mjs`](./multimap-bimap-counter.mjs)           | `BiMap`, `Counter`                                   | Sessions looked up by user, and the most common words           |
 | [`multimap-keyindex.mjs`](./multimap-keyindex.mjs)                     | `KeyIndex`, `BitSet`                                 | Group-by with typed arrays, and walking a graph                 |
 | [`bitset-ids.mjs`](./bitset-ids.mjs)                                   | `BitSet`                                             | Allocating the lowest free id, and combining audiences          |
+| [`bitset-search-index.mjs`](./bitset-search-index.mjs)                 | `CompressedBitSet`                                   | Finding documents by words and filters, and storing the index   |
 | [`filter-skip-lookups.mjs`](./filter-skip-lookups.mjs)                 | `BloomFilter`, `BinaryFuseFilter`                    | Avoiding slow lookups of absent keys, and sharing a filter      |
 | [`sketch-analytics.mjs`](./sketch-analytics.mjs)                       | `HyperLogLog`, `ProgressiveSketch`, `CountMinSketch` | Weekly distinct visitors from daily sketches, and page views    |
 | [`sketch-hot-clients.mjs`](./sketch-hot-clients.mjs)                   | `TopK`                                               | The busiest clients by requests and bytes, in fixed memory      |
