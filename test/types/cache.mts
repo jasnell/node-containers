@@ -49,15 +49,17 @@ const weighted = new LRUCache<string, Uint8Array>({
   ttl: 2,
   ttlUnit: 'generations',
   advanceEvery: 100,
+  weakCapacity: 10,
 });
 const weight: number = weighted.weight;
 const maxWeight: number | undefined = weighted.maxWeight;
 const generation: number = weighted.generation;
+const weakCapacity: number = weighted.weakCapacity;
 const advanced: number = weighted.advance() + weighted.advance(2);
 new SieveCache<string, string>({
   capacity: 10, maxWeight: 64, weigh: (value) => value.length,
 });
-void [weight, maxWeight, generation, advanced];
+void [weight, maxWeight, generation, weakCapacity, advanced];
 
 // @ts-expect-error: capacity or maxWeight is required
 new LRUCache({});

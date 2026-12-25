@@ -2,7 +2,10 @@
 
 const common = require('./common');
 const assert = require('node:assert');
+const { setImmediate } = require('node:timers/promises');
 const { inspect } = require('node:util');
+const { setFlagsFromString } = require('node:v8');
+const { runInNewContext } = require('node:vm');
 
 const { LRUCache, SieveCache } = require('@nodejs/structures/cache');
 
@@ -1061,9 +1064,217 @@ for (const Cache of [LRUCache, SieveCache]) {
   assert.deepStrictEqual([...cache], [['a', 2], ['f', 2]]);
 }
 
+for (const Cache of [LRUCache, SieveCache]) {
+  // The values are also held here, so that they are not collected.
+  const values = Object.fromEntries(
+    ['a', 'b', 'c', 'd', 'e'].map((name) => [name, { name }]));
+  const { a, b, c, d, e } = values;
+
+  {
+    // get() revives an evicted entry whose value is still alive.
+    const { log, onEvict } = recorder();
+    const cache = new Cache({ capacity: 2, weakCapacity: 10, onEvict });
+    assert.strictEqual(cache.weakCapacity, 10);
+    cache.set('a', a).set('b', b).set('c', c);
+    assert.deepStrictEqual(log, [['a', a, 'evict']]);
+    // An evicted entry is not counted or iterated.
+    assert.strictEqual(cache.size, 2);
+    assert.deepStrictEqual([...cache.keys()].sort(), ['b', 'c']);
+    // has() and peek() find it without reviving it.
+    assert.strictEqual(cache.has('a'), true);
+    assert.strictEqual(cache.peek('a'), a);
+    assert.strictEqual(cache.size, 2);
+    assert.deepStrictEqual([...cache.keys()].sort(), ['b', 'c']);
+    // Reviving it evicts another entry, which can be revived in turn.
+    log.length = 0;
+    assert.strictEqual(cache.get('a'), a);
+    assert.deepStrictEqual(log, [['b', b, 'evict']]);
+    assert.deepStrictEqual([...cache.keys()].sort(), ['a', 'c']);
+    assert.strictEqual(cache.get('b'), b);
+    assert.strictEqual(cache.size, 2);
+    assert.strictEqual(cache.get('x'), undefined);
+  }
+
+  {
+    // set(), delete() and clear() also apply to evicted entries, so that an
+    // old value never comes back.
+    const { log, onEvict } = recorder();
+    const cache = new Cache({ capacity: 1, weakCapacity: 10, onEvict });
+    cache.set('a', a).set('b', b);
+    log.length = 0;
+    cache.set('a', c);
+    assert.deepStrictEqual(log, [['b', b, 'evict']]);
+    assert.strictEqual(cache.delete('a'), true);
+    assert.strictEqual(cache.get('a'), undefined);
+    log.length = 0;
+    // onEvict has already been called for an entry that was evicted.
+    assert.strictEqual(cache.delete('b'), true);
+    assert.strictEqual(cache.delete('b'), false);
+    assert.strictEqual(cache.get('b'), undefined);
+    assert.deepStrictEqual(log, []);
+    cache.set('a', a).set('b', b);
+    cache.clear();
+    assert.strictEqual(cache.has('a'), false);
+    cache.set('a', a).set('b', b);
+    cache.delete('b');
+    assert.strictEqual(cache.size, 0);
+    cache.clear();
+    assert.strictEqual(cache.has('a'), false);
+    // Only evictions keep an entry.
+    cache.set('a', a);
+    cache.delete('a');
+    assert.strictEqual(cache.has('a'), false);
+    cache.set('a', a);
+    cache.set('a', b);
+    cache.set('c', c);
+    assert.strictEqual(cache.get('a'), b);
+  }
+
+  {
+    // The entry that was evicted first is dropped when there are too many.
+    const cache = new Cache({ capacity: 1, weakCapacity: 2 });
+    cache.set('a', a).set('b', b).set('c', c).set('d', d);
+    assert.deepStrictEqual(Object.keys(values).filter((k) => cache.has(k)),
+                           ['b', 'c', 'd']);
+    // Reviving b evicts d.
+    assert.strictEqual(cache.get('b'), b);
+    cache.set('e', e);
+    assert.deepStrictEqual(Object.keys(values).filter((k) => cache.has(k)),
+                           ['b', 'd', 'e']);
+    // -0 is normalized.
+    cache.set(-0, a).set('a', a);
+    assert.strictEqual(cache.get(-0), a);
+    assert.ok(Object.is([...cache.keys()][0], 0));
+  }
+
+  {
+    // Without a weakCapacity, and for primitive values, entries are gone.
+    const plain = new Cache({ capacity: 1 }).set('a', a).set('b', b);
+    assert.strictEqual(plain.weakCapacity, 0);
+    assert.strictEqual(plain.get('a'), undefined);
+    const cache = new Cache({ capacity: 1, weakCapacity: 100 });
+    for (const value of [1, 'a', null, undefined, true, 1n, Symbol('a')]) {
+      cache.set('a', value).set('b', b);
+      assert.strictEqual(cache.has('a'), false);
+    }
+    const fn = () => {};
+    cache.set('a', fn).set('b', b);
+    assert.strictEqual(cache.get('a'), fn);
+    assert.throws(() => new Cache({ capacity: 1, weakCapacity: '1' }),
+                  { code: 'ERR_INVALID_ARG_TYPE' });
+    for (const weakCapacity of [-1, 1.5, Infinity, 2 ** 30 + 1]) {
+      assert.throws(() => new Cache({ capacity: 1, weakCapacity }),
+                    { code: 'ERR_OUT_OF_RANGE' });
+    }
+    new Cache({ capacity: 1, weakCapacity: 0 });
+  }
+
+  {
+    // A revived entry keeps its expiry and its weight.
+    const weigh = common.mustCall((value) => value.weight, 5);
+    const cache = new Cache({
+      maxWeight: 10, weigh, weakCapacity: 10, ttlUnit: 'generations',
+    });
+    const heavy = { weight: 6 };
+    const other = { weight: 6 };
+    const light = { weight: 1 };
+    cache.set('heavy', heavy, { ttl: 2 });
+    cache.set('light', light);
+    cache.set('other', other);
+    assert.strictEqual(cache.has('heavy'), true);
+    assert.strictEqual(cache.weight <= 10, true);
+    heavy.weight = 100;
+    cache.advance();
+    assert.strictEqual(cache.get('heavy'), heavy);
+    assert.strictEqual(cache.has('other'), true);
+    const strong = [...cache.keys()];
+    assert.ok(strong.includes('heavy') && !strong.includes('other'));
+    assert.strictEqual(cache.weight, strong.includes('light') ? 7 : 6);
+    assert.strictEqual(cache.get('other'), other);
+    cache.advance();
+    assert.strictEqual(cache.has('heavy'), false);
+    assert.strictEqual(cache.get('heavy'), undefined);
+    // A value that is too heavy is not kept, and replaces an evicted one.
+    heavy.weight = 6;
+    cache.set('heavy', heavy);
+    assert.strictEqual(cache.has('other'), true);
+    cache.set('other', { weight: 11 });
+    assert.strictEqual(cache.has('other'), false);
+  }
+
+  {
+    // onEvict is called once get() has revived the entry, and can throw.
+    let fail = false;
+    const cache = new Cache({
+      capacity: 1,
+      weakCapacity: 10,
+      onEvict: common.mustCall(() => {
+        if (!fail) return;
+        assert.deepStrictEqual([...cache], [['a', a]]);
+        throw new Error('boom');
+      }, 3),
+    });
+    cache.set('a', a).set('b', b);
+    fail = true;
+    assert.throws(() => cache.get('a'), { message: 'boom' });
+    assert.deepStrictEqual([...cache], [['a', a]]);
+    fail = false;
+    assert.strictEqual(cache.get('b'), b);
+  }
+}
+
+// Values that have been collected can't be revived.
+async function testCollected() {
+  setFlagsFromString('--expose-gc');
+  const gc = runInNewContext('gc');
+  // A WeakRef keeps its value alive until the job in which it was created or
+  // read ends.
+  async function collect() {
+    for (let i = 0; i < 3; i++) {
+      await setImmediate();
+      gc();
+    }
+  }
+  for (const Cache of [LRUCache, SieveCache]) {
+    const cache = new Cache({ capacity: 1, weakCapacity: 10 });
+    const kept = { kept: true };
+    cache.set('kept', kept);
+    cache.set('get', {}).set('has', {}).set('peek', {}).set('delete', {});
+    cache.set('strong', {});
+    await collect();
+    assert.strictEqual(cache.get('get'), undefined);
+    assert.strictEqual(cache.has('has'), false);
+    assert.strictEqual(cache.peek('peek'), undefined);
+    assert.strictEqual(cache.delete('delete'), false);
+    // The cache itself still holds its entries.
+    assert.deepStrictEqual([...cache], [['strong', {}]]);
+    assert.strictEqual(cache.get('kept'), kept);
+
+    // prune() drops the keys of collected values, and counts only the expired
+    // entries of the cache.
+    const key = {};
+    const ref = new WeakRef(key);
+    const pruned = new Cache({ capacity: 1, weakCapacity: 10 });
+    (() => { pruned.set({ large: 'key' }, {}); })();
+    const keyRef = new WeakRef([...pruned.keys()][0]);
+    pruned.set(key, kept).set('a', 1);
+    await collect();
+    assert.notStrictEqual(keyRef.deref(), undefined);
+    assert.strictEqual(pruned.prune(), 0);
+    await collect();
+    assert.strictEqual(keyRef.deref(), undefined);
+    assert.strictEqual(ref.deref(), key);
+    assert.strictEqual(pruned.get(key), kept);
+  }
+}
+
+testCollected().then(common.mustCall());
+
 // A naive cache with a weight and a ttl in generations.
 class NaiveWeighted {
-  constructor(sieve, capacity, maxWeight, advanceEvery) {
+  constructor(sieve, capacity, maxWeight, advanceEvery, weakCapacity = 0) {
+    this.weakCapacity = weakCapacity;
+    this.evicted = [];  // Evicted first at the front.
     this.advanceEvery = advanceEvery;
     this.changes = 0;
     this.sieve = sieve;
@@ -1104,10 +1315,28 @@ class NaiveWeighted {
       this.queue.push(entry);
     }
   }
+  findEvicted(key) {
+    return this.evicted.find((e) => e.key === key && !this.expired(e));
+  }
+  forget(key) {
+    this.evicted = this.evicted.filter((e) => e.key !== key);
+  }
+  peek(key) { return (this.find(key) ?? this.findEvicted(key))?.value; }
   get(key) {
-    const entry = this.find(key);
-    if (entry !== undefined) this.use(entry);
+    let entry = this.find(key);
+    if (entry !== undefined) {
+      this.use(entry);
+    } else if ((entry = this.findEvicted(key)) !== undefined) {
+      this.forget(key);
+      this.add(entry);
+    }
     return entry?.value;
+  }
+  add(entry) {
+    while (this.queue.length === this.capacity ||
+           this.weight + entry.weight > this.maxWeight) this.evict();
+    entry.visited = false;
+    this.queue.push(entry);
   }
   evict(keep) {
     let victim = this.queue[0];
@@ -1119,25 +1348,28 @@ class NaiveWeighted {
       }
       this.hand = victim;
     }
-    this.remove(victim, this.expired(victim) ? 'expire' : 'evict');
+    const expired = this.expired(victim);
+    this.remove(victim, expired ? 'expire' : 'evict');
+    if (!expired && this.weakCapacity > 0 && typeof victim.value === 'object') {
+      if (this.evicted.length === this.weakCapacity) this.evicted.shift();
+      this.evicted.push(victim);
+    }
   }
   set(key, value, weight, ttl) {
     this.change();
     const expires = this.generation + ttl;
-    let entry = this.find(key);
+    const entry = this.find(key);
     if (entry !== undefined && entry.value !== value) {
       this.log.push([key, entry.value, 'set']);
     }
+    this.forget(key);
     if (weight > this.maxWeight) {
       if (entry !== undefined) this.remove(entry);
       this.log.push([key, value, 'evict']);
       return;
     }
     if (entry === undefined) {
-      while (this.queue.length === this.capacity ||
-             this.weight + weight > this.maxWeight) this.evict();
-      entry = { key, value, weight, expires, visited: false };
-      this.queue.push(entry);
+      this.add({ key, value, weight, expires });
       return;
     }
     Object.assign(entry, { value, weight, expires });
@@ -1147,7 +1379,11 @@ class NaiveWeighted {
   }
   delete(key) {
     const entry = this.find(key);
-    if (entry === undefined) return false;
+    if (entry === undefined) {
+      const found = this.findEvicted(key) !== undefined;
+      this.forget(key);
+      return found;
+    }
     this.remove(entry, 'delete');
     this.change();
     return true;
@@ -1156,6 +1392,7 @@ class NaiveWeighted {
     const expired = this.queue.filter((e) => this.expired(e));
     if (!this.sieve) expired.reverse();
     for (const entry of expired) this.remove(entry, 'expire');
+    this.evicted = this.evicted.filter((e) => !this.expired(e));
     return expired.length;
   }
   keys() {
@@ -1171,12 +1408,15 @@ class NaiveWeighted {
     return Math.floor(seed / 0x80000000 * n);
   };
   for (const Cache of [LRUCache, SieveCache]) {
-    for (const [capacity, maxWeight, advanceEvery] of [
+    // Held here, so that they are not collected.
+    const objects = [{}, {}, {}];
+    for (const [capacity, maxWeight, advanceEvery, weakCapacity] of [
       [undefined, 1], [undefined, 20], [undefined, 200], [5, 20], [30, 100],
       [undefined, 200, 1], [30, 100, 7],
+      [undefined, 20, undefined, 1], [5, 20, undefined, 4], [10, 50, 5, 100],
     ]) {
       const model = new NaiveWeighted(Cache === SieveCache, capacity, maxWeight,
-                                      advanceEvery);
+                                      advanceEvery, weakCapacity);
       const { log, onEvict } = recorder();
       let weight;
       const cache = new Cache({
@@ -1185,6 +1425,7 @@ class NaiveWeighted {
         weigh: () => weight,
         ttlUnit: 'generations',
         advanceEvery,
+        weakCapacity,
         onEvict,
       });
       for (let i = 0; i < 5000; i++) {
@@ -1193,7 +1434,7 @@ class NaiveWeighted {
         if (op < 30) {
           assert.strictEqual(cache.get(key), model.get(key));
         } else if (op < 80) {
-          const value = random(4);
+          const value = objects[random(4)] ?? 1;
           const ttl = random(3) === 0 ? 1 + random(5) : Infinity;
           weight = random(10) === 0 ? random(maxWeight * 1.5) : random(10);
           cache.set(key, value, { ttl });
@@ -1201,7 +1442,9 @@ class NaiveWeighted {
         } else if (op < 88) {
           assert.strictEqual(cache.delete(key), model.delete(key));
         } else if (op < 93) {
-          assert.strictEqual(cache.peek(key), model.find(key)?.value);
+          assert.strictEqual(cache.peek(key), model.peek(key));
+        } else if (op < 94) {
+          assert.strictEqual(cache.has(key), model.peek(key) !== undefined);
         } else if (op < 98) {
           assert.strictEqual(cache.advance(), model.advance());
         } else {

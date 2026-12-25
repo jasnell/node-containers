@@ -40,6 +40,13 @@ export interface CacheBaseOptions<K, V> {
    */
   advanceEvery?: number;
   /**
+   * The maximum number of evicted entries to remember with a `WeakRef`, from
+   * `0` to `2 ** 30`. `get()` adds such an entry to the cache again when its
+   * value, an object or a function, has not been garbage collected.
+   * @default 0
+   */
+  weakCapacity?: number;
+  /**
    * Called, with `this` set to `undefined`, each time a value leaves the
    * cache, after the cache has been fully updated.
    */
@@ -97,6 +104,8 @@ export class LRUCache<K, V> {
   readonly weight: number;
   /** The maximum total weight of the entries. */
   readonly maxWeight: number | undefined;
+  /** The maximum number of evicted entries that are remembered. */
+  readonly weakCapacity: number;
   /** The current generation, which starts at `0`. */
   readonly generation: number;
 
@@ -118,7 +127,8 @@ export class LRUCache<K, V> {
   ): void;
   /**
    * Returns the value for `key`, or `undefined` when there is none or it has
-   * expired. Marks the entry as the most recently used.
+   * expired. Marks the entry as the most recently used. Revives an evicted
+   * entry that is remembered because of `weakCapacity`.
    */
   get(key: K): V | undefined;
   /** Returns whether there is an unexpired entry for `key`. Does not mark it as used. */
@@ -162,6 +172,8 @@ export class SieveCache<K, V> {
   readonly weight: number;
   /** The maximum total weight of the entries. */
   readonly maxWeight: number | undefined;
+  /** The maximum number of evicted entries that are remembered. */
+  readonly weakCapacity: number;
   /** The current generation, which starts at `0`. */
   readonly generation: number;
 
@@ -183,7 +195,8 @@ export class SieveCache<K, V> {
   ): void;
   /**
    * Returns the value for `key`, or `undefined` when there is none or it has
-   * expired. Sets the visited bit of the entry.
+   * expired. Sets the visited bit of the entry. Revives an evicted entry that is
+   * remembered because of `weakCapacity`.
    */
   get(key: K): V | undefined;
   /** Returns whether there is an unexpired entry for `key`. Does not mark it as used. */

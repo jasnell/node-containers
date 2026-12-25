@@ -647,7 +647,8 @@ console.log(cache.has('a')); // false
 ```
 
 The changes that are counted are the calls to `set()`, the calls to `delete()`
-that return `true`, and the calls to `clear()` when the cache is not empty.
+that remove an entry that has not expired or been evicted, and the calls to
+`clear()` when the cache is not empty.
 Reading, `prune()`, evictions, and calls to `set()` that throw before they change
 the cache are not counted, so the entries of a cache that is only read do not
 expire. The change after the
@@ -704,6 +705,40 @@ console.log(cache.has('c'), cache.has('d')); // true false
   are evicted for it. `onEvict` is called for the value with the reason
   `'evict'`. If there was an entry for its key, that entry is removed, as its
   value has been replaced.
+
+With a `weakCapacity`, a cache remembers up to that number of evicted entries,
+with a {WeakRef} to each value. `get()` revives such an entry when its value has
+not been garbage collected, for example because the application still uses it:
+the entry is added to the cache again, which can evict others. This avoids
+loading or creating a second copy of a value that is still in memory.
+
+```js
+const cache = new LRUCache({ capacity: 1, weakCapacity: 100 });
+const user = { name: 'alice' };
+cache.set('id1', user);
+cache.set('id2', { name: 'bob' }); // Evicts 'id1'.
+console.log(cache.size); // 1
+console.log(cache.get('id1') === user); // true
+```
+
+* Only entries that are evicted to make room are remembered, and only when the
+  value is an object or a function. Entries that expired, and values that weigh
+  more than `maxWeight`, are not.
+* `has()` and `peek()` find these entries without reviving them. `size`, `weight`
+  and iteration do not include them. `set()`, `delete()` and `clear()` remove
+  them, so an old value never comes back.
+* A revived entry keeps its expiry and its weight: `weigh` is not called again.
+* When there are more than `weakCapacity`, the entry that was evicted first is
+  forgotten. The keys are held strongly until then, or until `prune()` is called
+  or the key is looked up once the value has been collected.
+* `onEvict` is called with `'evict'` when the entry is evicted, and is not called
+  when it is revived or forgotten. Do not use `onEvict` to close or reuse values
+  in a cache with a `weakCapacity`, as they can be returned again.
+* Whether an entry can be revived depends on when the garbage collector runs, so
+  a program should not rely on it. JavaScript also keeps the target of a
+  {WeakRef} alive until the current job ends, so the values that are evicted by
+  a long synchronous loop are not collected until after the loop, even when
+  they exceed the limits of the cache.
 
 The `onEvict` option is called as `onEvict(value, key, reason)`, with `this`
 set to `undefined`, each time a value leaves the cache. `reason` is one of:
@@ -775,6 +810,9 @@ so `set()` takes amortized constant time.
     advances to the next generation, at least `1`. Only allowed with
     `ttlUnit: 'generations'`. **Default:** `undefined`, to advance only when
     `advance()` is called.
+  * `weakCapacity` {integer} The maximum number of evicted entries to remember
+    with a {WeakRef}, so that `get()` can revive them, from `0` to `2 ** 30`.
+    **Default:** `0`.
   * `onEvict` {Function} Called when a value leaves the cache.
     * `value` {any}
     * `key` {any}
@@ -836,7 +874,8 @@ The current generation, which starts at `0`.
   or it has expired.
 
 Marks the entry as the most recently used. Reading an entry does not extend
-its `ttl`.
+its `ttl`. With a `weakCapacity`, an evicted entry whose value is still alive is
+added to the cache again.
 
 #### `lruCache.has(key)`
 
@@ -869,7 +908,8 @@ Does not mark the entry as used.
 * Returns: {integer} The number of entries removed.
 
 Removes all expired entries. This takes time proportional to the size of the
-cache.
+cache. With a `weakCapacity`, it also forgets the evicted entries that have
+expired or whose value has been collected, which are not counted.
 
 #### `lruCache.set(key, value[, options])`
 
@@ -905,6 +945,12 @@ yet.
 
 The total weight of the entries, including expired entries that have not been
 removed yet. It is `0` for a cache without a `maxWeight`.
+
+#### `lruCache.weakCapacity`
+
+* Type: {integer}
+
+The maximum number of evicted entries that are remembered to be revived.
 
 ### Class: `SieveCache`
 
@@ -948,7 +994,8 @@ Calls `callback` for each entry, from the oldest to the newest.
 * Returns: {any} The value, or `undefined` when there is no entry for `key`
   or it has expired.
 
-Sets the visited bit of the entry.
+Sets the visited bit of the entry. An evicted entry that is revived is added as
+the newest, with its bit clear.
 
 #### `sieveCache.keys()`
 
