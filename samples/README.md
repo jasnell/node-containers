@@ -31,6 +31,7 @@ node samples/cache-memoize.mjs
 | [`pool-scratch-buffers.mjs`](./pool-scratch-buffers.mjs)               | `ObjectPool`                                         | Reusing large buffers, with `using` and with `finally`          |
 | [`multimap-index.mjs`](./multimap-index.mjs)                           | `MultiMap`, `SetMultiMap`                            | Repeated header fields, and a tag index                         |
 | [`multimap-bimap-counter.mjs`](./multimap-bimap-counter.mjs)           | `BiMap`, `Counter`                                   | Sessions looked up by user, and the most common words           |
+| [`multimap-keyindex.mjs`](./multimap-keyindex.mjs)                     | `KeyIndex`, `BitSet`                                 | Group-by with typed arrays, and walking a graph                 |
 | [`bitset-ids.mjs`](./bitset-ids.mjs)                                   | `BitSet`                                             | Allocating the lowest free id, and combining audiences          |
 | [`filter-skip-lookups.mjs`](./filter-skip-lookups.mjs)                 | `BloomFilter`, `BinaryFuseFilter`                    | Avoiding slow lookups of absent keys, and sharing a filter      |
 | [`sketch-analytics.mjs`](./sketch-analytics.mjs)                       | `HyperLogLog`, `ProgressiveSketch`, `CountMinSketch` | Weekly distinct visitors from daily sketches, and page views    |

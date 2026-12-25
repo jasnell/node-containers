@@ -6,6 +6,7 @@ const { inspect } = require('node:util');
 const {
   BiMap,
   Counter,
+  KeyIndex,
   MultiMap,
   SetMultiMap,
 } = require('@nodejs/structures/multimap');
@@ -764,4 +765,117 @@ function random(n) {
     assert.deepStrictEqual(counter.mostCommon(size >> 1),
                            model.slice(0, size >> 1));
   }
+}
+
+// KeyIndex
+
+{
+  // Each distinct key gets the next integer, and keeps it.
+  const ids = new KeyIndex();
+  assert.strictEqual(ids.size, 0);
+  assert.deepStrictEqual([...ids], []);
+  assert.strictEqual(ids.add('us-east'), 0);
+  assert.strictEqual(ids.add('eu-west'), 1);
+  assert.strictEqual(ids.add('us-east'), 0);
+  assert.strictEqual(ids.size, 2);
+  assert.strictEqual(ids.keyOf(0), 'us-east');
+  assert.strictEqual(ids.keyOf(1), 'eu-west');
+  assert.strictEqual(ids.indexOf('us-east'), 0);
+  assert.strictEqual(ids.indexOf('eu-west'), 1);
+  assert.strictEqual(ids.has('eu-west'), true);
+
+  // Lookups don't add keys.
+  assert.strictEqual(ids.indexOf('ap-south'), -1);
+  assert.strictEqual(ids.has('ap-south'), false);
+  assert.strictEqual(ids.size, 2);
+
+  // Integers without a key, and values that are not integers.
+  for (const index of [2, -1, 2 ** 32, Number.MAX_SAFE_INTEGER]) {
+    assert.strictEqual(ids.keyOf(index), undefined);
+  }
+  assert.strictEqual(ids.keyOf(-0), 'us-east');
+  for (const index of ['0', undefined, null, 0n, Symbol('s')]) {
+    assert.throws(() => ids.keyOf(index), { code: 'ERR_INVALID_ARG_TYPE' });
+  }
+  for (const index of [0.5, NaN, Infinity]) {
+    assert.throws(() => ids.keyOf(index), { code: 'ERR_OUT_OF_RANGE' });
+  }
+}
+
+{
+  // Keys can be any values, and are compared as by Map.
+  const object = {};
+  const symbol = Symbol('s');
+  const keys = [undefined, null, NaN, -0, '0', 0n, false, object, {}, symbol];
+  const ids = KeyIndex.from(keys);
+  assert.strictEqual(ids.size, keys.length);
+  for (let i = 0; i < keys.length; i++) {
+    assert.strictEqual(ids.add(keys[i]), i);
+    assert.strictEqual(ids.indexOf(keys[i]), i);
+    assert.strictEqual(ids.has(keys[i]), true);
+    // A key of -0 is stored as 0.
+    assert.strictEqual(ids.keyOf(i), i === 3 ? 0 : keys[i]);
+  }
+  assert.strictEqual(ids.add(0), 3);
+  assert.strictEqual(ids.indexOf({}), -1);
+  assert.throws(() => KeyIndex.from(5), TypeError);
+  assert.throws(() => KeyIndex.from(), TypeError);
+}
+
+{
+  // Many random keys, compared with an array.
+  const ids = new KeyIndex();
+  const model = [];
+  for (let i = 0; i < 20000; i++) {
+    const key = i % 3 === 0 ? random(3000) : `k${random(3000)}`;
+    const expected = model.indexOf(key);
+    assert.strictEqual(ids.indexOf(key), expected);
+    if (expected === -1) model.push(key);
+    assert.strictEqual(ids.add(key), expected === -1 ? model.length - 1 : expected);
+    assert.strictEqual(ids.size, model.length);
+  }
+  assert.deepStrictEqual([...ids.keys()], model);
+  assert.deepStrictEqual([...ids.values()], [...model.keys()]);
+  for (let i = 0; i < model.length; i++) {
+    assert.strictEqual(ids.keyOf(i), model[i]);
+  }
+}
+
+{
+  // Iteration is in order of index, and live.
+  const ids = KeyIndex.from('abca');
+  assert.deepStrictEqual([...ids], [['a', 0], ['b', 1], ['c', 2]]);
+  assert.deepStrictEqual([...ids.entries()], [...ids]);
+  assert.strictEqual(KeyIndex.prototype[Symbol.iterator],
+                     KeyIndex.prototype.entries);
+  const iterator = ids.keys();
+  assert.strictEqual(Object.prototype.toString.call(iterator),
+                     '[object KeyIndex Iterator]');
+  const visited = [];
+  for (const key of iterator) {
+    visited.push(key);
+    if (key === 'c') ids.add('d');
+  }
+  assert.deepStrictEqual(visited, ['a', 'b', 'c', 'd']);
+  ids.add('e');
+  assert.deepStrictEqual(iterator.next(), { value: undefined, done: true });
+
+  const calls = [];
+  const thisArg = {};
+  ids.forEach(function(index, key, object) {
+    assert.strictEqual(this, thisArg);
+    assert.strictEqual(object, ids);
+    calls.push([key, index]);
+  }, thisArg);
+  assert.deepStrictEqual(calls, [...ids]);
+  assert.throws(() => ids.forEach(), { code: 'ERR_INVALID_ARG_TYPE' });
+}
+
+{
+  // KeyIndex inspection.
+  const ids = KeyIndex.from(['a', 1]);
+  assert.strictEqual(inspect(ids), "KeyIndex(2) { 'a' => 0, 1 => 1 }");
+  assert.strictEqual(inspect({ a: { b: ids } }, { depth: 1 }),
+                     '{ a: { b: [KeyIndex] } }');
+  assert.strictEqual(Object.prototype.toString.call(ids), '[object KeyIndex]');
 }

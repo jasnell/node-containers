@@ -1,4 +1,4 @@
-import { MultiMap, SetMultiMap, BiMap, Counter } from '@nodejs/structures/multimap';
+import { MultiMap, SetMultiMap, BiMap, Counter, KeyIndex } from '@nodejs/structures/multimap';
 
 const routes = new MultiMap<string, string>();
 routes.add('GET', '/a').add('GET', '/b').add('POST', '/a');
@@ -126,3 +126,22 @@ words.add('x', '2');
 words.total = 0;
 // @ts-expect-error: the constructor takes no iterable
 new Counter(['a']);
+
+const regions = KeyIndex.from(['us-east', 'eu-west']);
+const regionIndex: number = regions.add('us-east');
+const found: number = regions.indexOf('eu-west');
+const region: string | undefined = regions.keyOf(1);
+const regionInfo: [boolean, number] = [regions.has('x'), regions.size];
+for (const [key, index] of regions) void [key.length, index.toFixed()];
+const regionKeys: string[] = [...regions.keys()];
+const indices: number[] = [...regions.values()];
+regions.forEach((index, key, keyIndex) => {
+  const self: KeyIndex<string> = keyIndex;
+  void [index.toFixed(), key.length, self];
+});
+const kTag: 'KeyIndex' = new KeyIndex<object>()[Symbol.toStringTag];
+void [regionIndex, found, region, regionInfo, regionKeys, indices, kTag];
+// @ts-expect-error: keys are strings
+regions.add(1);
+// @ts-expect-error: an index is a number
+regions.keyOf('us-east');

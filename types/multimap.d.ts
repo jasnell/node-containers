@@ -1,5 +1,6 @@
 /**
- * Multimaps, bidirectional maps and counters: three variations on `Map`.
+ * Multimaps, bidirectional maps, counters and key indexes: five variations on
+ * `Map`.
  * @module
  */
 
@@ -226,4 +227,43 @@ export class Counter<K = unknown> implements Iterable<[K, number]> {
   /** The same function as `entries()`. */
   [Symbol.iterator](): IteratorObject<[K, number], BuiltinIteratorReturn, unknown>;
   readonly [Symbol.toStringTag]: 'Counter';
+}
+
+/**
+ * Gives each distinct key an integer: `0` to the first one, `1` to the second,
+ * and so on. Keys can't be removed, so the integers never change and leave no
+ * gaps.
+ */
+export class KeyIndex<K = unknown> implements Iterable<[K, number]> {
+  /** Creates an empty index. */
+  constructor();
+
+  /** Creates an index and adds each item of `iterable` to it. */
+  static from<K>(iterable: Iterable<K>): KeyIndex<K>;
+
+  /** The number of keys, which is also the index that the next new key gets. */
+  readonly size: number;
+
+  /** Adds `key`, unless it is present, and returns its index. */
+  add(key: K): number;
+  /** The `[key, index]` pairs, in order of index. */
+  entries(): IteratorObject<[K, number], BuiltinIteratorReturn, unknown>;
+  /** Calls `callback` for each key, in order of index. */
+  forEach<This = undefined>(
+    callback: (this: This, index: number, key: K, keyIndex: KeyIndex<K>) => void,
+    thisArg?: This,
+  ): void;
+  /** Whether `key` is present. */
+  has(key: K): boolean;
+  /** The index of `key`, or `-1` when it is absent. */
+  indexOf(key: K): number;
+  /** The key with an index, or `undefined` when there is none. */
+  keyOf(index: number): K | undefined;
+  /** The keys, in order of index. */
+  keys(): IteratorObject<K, BuiltinIteratorReturn, unknown>;
+  /** The indices, in ascending order. */
+  values(): IteratorObject<number, BuiltinIteratorReturn, unknown>;
+  /** The same function as `entries()`. */
+  [Symbol.iterator](): IteratorObject<[K, number], BuiltinIteratorReturn, unknown>;
+  readonly [Symbol.toStringTag]: 'KeyIndex';
 }

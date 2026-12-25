@@ -67,6 +67,7 @@ similar problems, and list the guarantees in which they differ.
 | Map a key to a set of distinct values                           | [`SetMultiMap`][]                                                    | A {Map} of {Set}s                              |
 | Look up a one-to-one mapping in both directions                 | [`BiMap`][]                                                          | Two {Map}s kept in step                        |
 | Count occurrences of keys                                       | [`Counter`][]                                                        | A {Map} of counts                              |
+| Number keys from 0, to use them as indices into arrays          | [`KeyIndex`][]                                                       | A {Map} of integers and an array of keys       |
 | Hold a dense set of small non-negative integers                 | [`BitSet`][]                                                         | A {Set} of numbers                             |
 | Hold large or many ranges of integers, or find what is missing  | [`RangeSet`][], [`BigIntRangeSet`][]                                 | A {Set} of every integer, or a sorted array    |
 | Group items that are transitively connected                     | [`DisjointSet`][], [`KeyedDisjointSet`][]                            | Merging arrays or sets of members              |
@@ -143,6 +144,9 @@ range, however long it is, so it is smaller when the ranges are long or far
 apart, and it also holds negative integers and integers over 32 bits. A
 [`DisjointSet`][] does not record membership but which integers are connected.
 
+A [`KeyIndex`][] gives any other keys the integers that these need. A
+[`KeyedDisjointSet`][] is a `DisjointSet` that does this itself.
+
 #### Probabilistic structures
 
 | Structure             | Answers                     | Error                                                                      | Keys added later | Delete | Merge |
@@ -193,7 +197,7 @@ follow changes:
 | -------------------------------------------------- | ---------------------------------------- | --------------------------------- |
 | `RingBuffer`, `SlidingWindow`, `LinkedList`        | Front to back                            | Yes                               |
 | `MultiMap`, `BiMap`, `Counter`, `KeyedDisjointSet` | Keys in insertion order                  | Yes                               |
-| `SetMultiMap`                                      | Keys in insertion order                  | Yes                               |
+| `SetMultiMap`, `KeyIndex`                          | Keys in insertion order                  | Yes                               |
 | `PatternTrie`                                      | Patterns in insertion order              | Yes                               |
 | `LRUCache`                                         | Most to least recently used              | Yes                               |
 | `SieveCache`                                       | Oldest to newest                         | Yes                               |
@@ -3358,7 +3362,7 @@ it again does nothing.
 
 ## Multimaps, bidirectional maps and counters
 
-The `@nodejs/structures/multimap` module provides four variations on {Map}:
+The `@nodejs/structures/multimap` module provides five variations on {Map}:
 
 * [`MultiMap`][] maps each key to a list of values, in place of a
   `Map` whose values are arrays.
@@ -3368,6 +3372,8 @@ The `@nodejs/structures/multimap` module provides four variations on {Map}:
   in place of two `Map`s that are kept in sync.
 * [`Counter`][] counts how many times each key was added (a multiset), in
   place of a `Map` whose values are numbers.
+* [`KeyIndex`][] gives each distinct key an integer from `0`, and finds the key
+  of an integer, in place of a `Map` and an array that are kept in sync.
 
 ```mjs
 import { MultiMap, Counter } from '@nodejs/structures/multimap';
@@ -3893,6 +3899,115 @@ The sum of the counts of all keys.
 #### `counter.values()`
 
 * Returns: {Iterator} The counts.
+
+### Class: `KeyIndex`
+
+Gives each distinct key an integer: `0` to the first one, `1` to the second, and
+so on. This lets any keys be used with structures that are indexed by integers,
+such as typed arrays, a [`BitSet`][], a [`DisjointSet`][] or a
+[`FenwickTree`][].
+
+Keys can't be removed, so the index of a key never changes, and the indices are
+always the integers from `0` to `size - 1`. Iteration visits `[key, index]` pairs
+in order of index, and follows the rules for `Map` iterators exactly.
+
+```mjs
+import { KeyIndex } from '@nodejs/structures/multimap';
+
+const requests = [['us-east', 12], ['eu-west', 30], ['us-east', 18]];
+const regions = KeyIndex.from(requests.map(([region]) => region));
+console.log(regions.keyOf(1)); // 'eu-west'
+
+// Sum the durations for each region, without another map.
+const sums = new Float64Array(regions.size);
+for (const [region, duration] of requests) {
+  sums[regions.indexOf(region)] += duration;
+}
+console.log(sums); // Float64Array(2) [ 30, 30 ]
+```
+
+```cjs
+const { KeyIndex } = require('@nodejs/structures/multimap');
+
+const requests = [['us-east', 12], ['eu-west', 30], ['us-east', 18]];
+const regions = KeyIndex.from(requests.map(([region]) => region));
+console.log(regions.keyOf(1)); // 'eu-west'
+
+// Sum the durations for each region, without another map.
+const sums = new Float64Array(regions.size);
+for (const [region, duration] of requests) {
+  sums[regions.indexOf(region)] += duration;
+}
+console.log(sums); // Float64Array(2) [ 30, 30 ]
+```
+
+#### `new KeyIndex()`
+
+Creates an empty index.
+
+#### Static method: `KeyIndex.from(iterable)`
+
+* `iterable` {Iterable} Keys.
+* Returns: {KeyIndex}
+
+Creates an index and adds each item of `iterable` to it. To copy a `KeyIndex`,
+pass its `keys()`.
+
+#### `keyIndex.add(key)`
+
+* `key` {any}
+* Returns: {integer} The index of `key`.
+
+Adds `key`, unless it is present. A new key gets the index that `size` was before
+the call.
+
+#### `keyIndex.entries()`
+
+* Returns: {Iterator} The `[key, index]` pairs, in order of index.
+
+`keyIndex[Symbol.iterator]()` is the same function.
+
+#### `keyIndex.forEach(callback[, thisArg])`
+
+* `callback` {Function}
+  * `index` {integer}
+  * `key` {any}
+  * `keyIndex` {KeyIndex}
+* `thisArg` {any}
+
+Calls `callback` for each key, in order of index.
+
+#### `keyIndex.has(key)`
+
+* `key` {any}
+* Returns: {boolean}
+
+#### `keyIndex.indexOf(key)`
+
+* `key` {any}
+* Returns: {integer} The index of `key`, or `-1` when it is absent.
+
+#### `keyIndex.keyOf(index)`
+
+* `index` {integer}
+* Returns: {any} The key with that index, or `undefined` when there is none.
+
+Throws [`ERR_INVALID_ARG_TYPE`][] when `index` is not a number, and
+[`ERR_OUT_OF_RANGE`][] when it is not an integer.
+
+#### `keyIndex.keys()`
+
+* Returns: {Iterator} The keys, in order of index.
+
+#### `keyIndex.size`
+
+* Type: {integer}
+
+The number of keys, which is also the index that the next new key gets.
+
+#### `keyIndex.values()`
+
+* Returns: {Iterator} The indices, in ascending order.
 
 ## Bit sets
 
@@ -5453,6 +5568,7 @@ parameter with `names` and a `pattern` with a group for each, such as
 [`HyperLogLog`]: #class-hyperloglog
 [`IndexedPriorityQueue`]: #class-indexedpriorityqueue
 [`IntervalTree`]: #class-intervaltree
+[`KeyIndex`]: #class-keyindex
 [`KeyedDisjointSet`]: #class-keyeddisjointset
 [`LRUCache`]: #class-lrucache
 [`LinkedList`]: #class-linkedlist
