@@ -2,8 +2,10 @@ import {
   CountMinSketch,
   HyperLogLog,
   ProgressiveSketch,
+  TopK,
   type CountMinSketchUpdate,
   type SketchKey,
+  type TopKItem,
 } from '@nodejs/structures/sketch';
 
 const visitors = new HyperLogLog();
@@ -77,3 +79,16 @@ cut.capacity = 1;
 cut.merge(visitors);
 
 void [reduced, numbers, isExact, tag];
+
+const hot = new TopK<string>({ capacity: 100 });
+hot.add('a').add('b', 2.5).merge(new TopK<string>({ capacity: 100 }));
+const items: TopKItem<string>[] = [...hot.top(), ...hot.top(1)];
+for (const { key, count, error } of items) void [key.length, count - error];
+const item: TopKItem<string> | undefined = hot.get('a');
+const bounds: number[] = [hot.capacity, hot.size, hot.total, hot.maxError];
+hot.clear();
+// @ts-expect-error: capacity is required.
+new TopK({});
+// @ts-expect-error: keys are strings.
+hot.add(1);
+void [item, bounds];

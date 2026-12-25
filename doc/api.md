@@ -18,7 +18,7 @@ module, loaded from its own subpath, and documented in its own section.
 | `@nodejs/structures/multimap`    | Multimaps, bidirectional maps and counters |
 | `@nodejs/structures/bitset`      | Sets of small integers                     |
 | `@nodejs/structures/filter`      | Bloom and binary fuse filters              |
-| `@nodejs/structures/sketch`      | Distinct-count and Count-Min sketches      |
+| `@nodejs/structures/sketch`      | Distinct counts, key counts, top keys      |
 | `@nodejs/structures/trie`        | Prefix trees and pattern matching          |
 | `@nodejs/structures/weak`        | Weak-valued maps and iterable weak sets    |
 
@@ -79,6 +79,7 @@ similar problems, and list the guarantees in which they differ.
 | Skip expensive lookups of keys that are not present             | [`BloomFilter`][], [`CountingBloomFilter`][], [`BinaryFuseFilter`][] | A {Set} of every key                           |
 | Count distinct keys in fixed memory                             | [`HyperLogLog`][], [`ProgressiveSketch`][]                           | A {Set} of every key                           |
 | Estimate how often keys occur in fixed memory                   | [`CountMinSketch`][]                                                 | A {Map} of counts                              |
+| Find the most frequent keys in fixed memory                     | [`TopK`][]                                                           | A [`Counter`][] of every key                   |
 | Reuse objects that are expensive to create                      | [`ObjectPool`][]                                                     | Creating a new object each time                |
 | Share one object for each key while it is in use                | [`WeakValueMap`][]                                                   | A {Map} of `WeakRef`s                          |
 | Go through all objects that are still in use                    | [`IterableWeakSet`][]                                                | A {Set} of `WeakRef`s                          |
@@ -161,10 +162,12 @@ A [`KeyIndex`][] gives any other keys the integers that these need. A
 | `HyperLogLog`         | How many distinct keys?     | About 1.04 / √(2 \*\* `precision`)                                         | Yes              | No     | Yes   |
 | `ProgressiveSketch`   | How many distinct keys?     | About 1 / √(`capacity` - 2), or none up to `capacity` keys                 | Yes              | No     | Yes   |
 | `CountMinSketch`      | How often does a key occur? | Overestimates by at most `epsilon` × `total`, with probability 1 - `delta` | Yes              | No     | Yes   |
+| `TopK`                | Which keys occur most?      | Overestimates by at most `error`, up to `total` / `capacity`               | Yes              | No     | Yes   |
 
-These structures store bits derived from hashes of the keys instead of the
-keys, so they take a fixed amount of memory however many keys are added, can't
-be iterated, and give approximate answers. A filter never reports a key that
+Except for a [`TopK`][], which stores up to `capacity` of the keys with their
+counts, these structures store bits derived from hashes of the keys instead of
+the keys. They all take a fixed amount of memory however many keys are added,
+can't be iterated, and give approximate answers. A filter never reports a key that
 was added as absent. When the keys are known in advance, a
 [`BinaryFuseFilter`][] is smaller and faster than a [`BloomFilter`][].
 
@@ -186,7 +189,7 @@ structures:
   its `compare` function, and treats keys that compare equal as the same key.
 * A [`Trie`][] or a [`PatternTrie`][] only accepts strings, and compares them
   by UTF-16 code units.
-* Filters and sketches accept strings, numbers, bigints and
+* Filters and sketches, except a [`TopK`][], accept strings, numbers, bigints and
   {ArrayBufferView}s, and treat keys of different types as different keys.
 * A [`PriorityQueue`][] without a `compare` function accepts numbers, bigints
   and strings.
@@ -256,7 +259,8 @@ When a function that a structure calls throws, the structures differ:
 Filters and sketches can be serialized with `toUint8Array()` and recreated
 with `fromUint8Array()`. Filters and sketches with the same parameters can be
 merged with `merge()`, except a [`BinaryFuseFilter`][]. The serialized bytes do
-not depend on the platform or on the version of Node.js.
+not depend on the platform or on the version of Node.js. A [`TopK`][] can be
+merged, but not serialized, because its keys can be of any type.
 
 #### Untrusted keys
 
@@ -265,10 +269,10 @@ Keys are hashed with [SipHash][]-1-3. [`PersistentMap`][] and
 that someone who controls the keys of a map can't make them collide to slow it
 down.
 
-Filters and sketches use a `seed` by default, so that they can be merged and
-used in other processes. A `seed` is not a secret: it is part of the serialized
-bytes, and there are few enough of them to try every one. Someone who controls
-the keys can choose ones that collide.
+Filters and sketches that hash keys use a `seed` by default, so that they can be
+merged and used in other processes. A `seed` is not a secret: it is part of the
+serialized bytes, and there are few enough of them to try every one. Someone who
+controls the keys can choose ones that collide.
 
 To prevent that, pass a `secret` of 16 random bytes, for example from
 [`crypto.randomBytes()`][], instead of a `seed`. Filters and sketches with the
@@ -4573,14 +4577,18 @@ saturate at 15.
 The `@nodejs/structures/sketch` module provides sketches: fixed-size summaries
 of a stream of keys that answer questions about it approximately. A
 [`HyperLogLog`][] and a [`ProgressiveSketch`][] estimate how many distinct keys
-there are, and a [`CountMinSketch`][] estimates how often each key occurs. Their
-memory use has a fixed limit, unlike that of a {Set} or a {Map} of counters, and
-sketches built in different threads or processes can be merged.
+there are, a [`CountMinSketch`][] estimates how often each key occurs, and a
+[`TopK`][] finds the keys that occur most often. Their memory use has a fixed
+limit, unlike that of a {Set} or a {Map} of counters, and sketches of different
+streams can be merged.
 
-Keys are strings, numbers, bigints or {ArrayBufferView}s, and are hashed as
-by the [`@nodejs/structures/filter`][] module: numbers are compared with the
-[SameValueZero][] algorithm, keys of different types are different keys,
-and any other key throws [`ERR_INVALID_ARG_TYPE`][].
+Except for a [`TopK`][], which stores some of the keys and accepts any, sketches
+only use hashes of the keys, and can be serialized to merge those that were
+built in different threads or processes. Their keys are strings, numbers,
+bigints or {ArrayBufferView}s, and are hashed as by the
+[`@nodejs/structures/filter`][] module: numbers are compared with the
+[SameValueZero][] algorithm, keys of different types are different keys, and any
+other key throws [`ERR_INVALID_ARG_TYPE`][].
 
 ```mjs
 import { CountMinSketch, HyperLogLog } from '@nodejs/structures/sketch';
@@ -4608,7 +4616,7 @@ console.log(visitors.count()); // 2
 console.log(hits.estimate('10.0.0.1')); // 2
 ```
 
-Sketches are not iterable, because they do not store the keys.
+Sketches are not iterable, because they do not store all keys.
 
 ### Class: `CountMinSketch`
 
@@ -4663,8 +4671,8 @@ Throws [`ERR_INVALID_ARG_VALUE`][] if `bytes` is not a serialized
 * Returns: {number} The new estimate for `key`.
 
 Adds `count` to the count of `key`. The returned estimate makes it cheap to
-track the most frequent keys, for example by keeping the keys whose estimate
-exceeds a threshold.
+find frequent keys, for example by keeping the keys whose estimate exceeds a
+threshold. A [`TopK`][] finds the most frequent ones without a threshold.
 
 #### `countMinSketch.clear()`
 
@@ -4934,6 +4942,145 @@ The number of hashes that are kept, at most `capacity`.
 The result has a header of 16 bytes, and then 8 bytes for each hash, starting
 with the smallest. It can be cut short after any number of bytes that leaves at
 least 2 hashes.
+
+### Class: `TopK`
+
+Finds the most frequent keys of a stream while storing at most `capacity` keys,
+with the Space-Saving algorithm of Metwally, Agrawal and El Abbadi. A
+[`CountMinSketch`][] estimates the count of a key that is already known, and a
+[`Counter`][] finds the most frequent keys by storing every key.
+
+```mjs
+import { TopK } from '@nodejs/structures/sketch';
+
+const hot = new TopK({ capacity: 100 });
+for (let i = 0; i < 10_000; i++) {
+  hot.add('client-a').add(`client-${i}`);
+  if (i % 4 === 0) hot.add('client-b');
+}
+for (const { key, count, error } of hot.top(2)) {
+  console.log(`${key}: from ${count - error} to ${count} requests`);
+}
+// client-a: from 10000 to 10000 requests
+// client-b: from 2500 to 2500 requests
+```
+
+```cjs
+const { TopK } = require('@nodejs/structures/sketch');
+
+const hot = new TopK({ capacity: 100 });
+for (let i = 0; i < 10_000; i++) {
+  hot.add('client-a').add(`client-${i}`);
+  if (i % 4 === 0) hot.add('client-b');
+}
+for (const { key, count, error } of hot.top(2)) {
+  console.log(`${key}: from ${count - error} to ${count} requests`);
+}
+// client-a: from 10000 to 10000 requests
+// client-b: from 2500 to 2500 requests
+```
+
+When `capacity` keys are stored and another one is added, it replaces the key
+with the lowest count. It could have been added before and been replaced since,
+so it takes over that count, which is also returned as its `error`. A count is
+therefore an upper bound:
+
+* The true count of a key is at least `count - error` and at most `count`. It is
+  exact when `error` is `0`.
+* No `error` is greater than [`topK.maxError`][], which is at most
+  `total / capacity`.
+* A key that is not stored has a true count of at most `topK.maxError`. So every
+  key whose true count is greater than `total / capacity` is stored.
+
+These are guarantees and not probabilities, for any order of the keys. To find
+the keys with more than 1% of the total, `capacity` must be at least 100. A larger
+one makes the errors smaller: for most streams, in which some keys are much more
+frequent than others, they are far below the limit. When all keys are about as
+frequent as each other, no key stands out, and the counts are mostly error.
+
+The first `n` items of `topK.top()` are certain to be the most frequent keys, in
+some order, when `count - error` of each of them is at least the `count` of the
+item after them.
+
+Keys can be of any type, and are compared with the [SameValueZero][] algorithm. A
+`TopK` keeps the keys that it stores alive.
+
+#### `new TopK(options)`
+
+* `options` {Object}
+  * `capacity` {integer} The maximum number of keys to store, from `1` to
+    `2 ** 23`.
+
+The memory for the counts is allocated at once, and takes 24 bytes for each key.
+
+#### `topK.add(key[, count])`
+
+* `key` {any}
+* `count` {number} A finite number that is `0` or greater, such as a number of
+  bytes. **Default:** `1`.
+* Returns: {TopK} The sketch.
+
+Adds `count` to the count of `key`, in at most logarithmic time. Adding `0` has no
+effect.
+
+#### `topK.capacity`
+
+* Type: {integer}
+
+The maximum number of keys that are stored.
+
+#### `topK.clear()`
+
+Removes all keys and resets `total` to `0`.
+
+#### `topK.get(key)`
+
+* `key` {any}
+* Returns: {Object|undefined} The `key`, `count` and `error`, as in
+  [`topK.top()`][], or `undefined` when the key is not stored. Its true count is
+  then at most [`topK.maxError`][].
+
+#### `topK.maxError`
+
+* Type: {number}
+
+The greatest possible `error`, and the greatest possible count of a key that is
+not stored. It is the lowest count when `capacity` keys are stored. Before that, no
+key has been replaced, and it is `0`.
+
+#### `topK.merge(other)`
+
+* `other` {TopK} One with the same `capacity`.
+* Returns: {TopK} The sketch.
+
+Adds the counts of `other`, and keeps the keys with the highest counts. A key that
+is not stored by one of them could have been added to it, so the `maxError` of that
+one is added to its `count` and `error`. All guarantees hold for the result, with
+the sum of both totals.
+
+Throws [`ERR_INVALID_ARG_VALUE`][] if `other` has a different `capacity`.
+
+#### `topK.size`
+
+* Type: {integer}
+
+The number of keys that are stored.
+
+#### `topK.top([n])`
+
+* `n` {integer} The maximum number of items. **Default:** all of them.
+* Returns: {Object\[]} The keys with the highest counts, from the highest to the
+  lowest. Of keys with the same count, those with a smaller `error` come first.
+  * `key` {any}
+  * `count` {number} The most times that the key can have been added, or the
+    greatest sum of the counts that were given for it.
+  * `error` {number} How much lower than `count` the true count can be.
+
+#### `topK.total`
+
+* Type: {number}
+
+The sum of all counts that have been added.
 
 ## Tries
 
@@ -5886,6 +6033,7 @@ Throws [`ERR_INVALID_ARG_TYPE`][] when `value` is of another type, and
 [`SortedMap`]: #class-sortedmap
 [`SortedSet`]: #class-sortedset
 [`Symbol.for()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol/for
+[`TopK`]: #class-topk
 [`Trie`]: #class-trie
 [`WeakValueMap`]: #class-weakvaluemap
 [`binaryFuseFilter.toUint8Array()`]: #binaryfusefiltertouint8array
@@ -5940,5 +6088,7 @@ Throws [`ERR_INVALID_ARG_TYPE`][] when `value` is of another type, and
 [`setMultiMap.valuesOf()`]: #setmultimapvaluesofkey
 [`sortedMap.keysBetween()`]: #sortedmapkeysbetweenlow-high-options
 [`sortedSet.values()`]: #sortedsetvalues
+[`topK.maxError`]: #topkmaxerror
+[`topK.top()`]: #topktopn
 [`trie.freeze()`]: #triefreeze
 [safe integers]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/isSafeInteger

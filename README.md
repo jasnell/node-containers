@@ -34,7 +34,7 @@ package:
 | `@nodejs/structures/multimap`    | Multimaps, bidirectional maps and counters |
 | `@nodejs/structures/bitset`      | Sets of small integers                     |
 | `@nodejs/structures/filter`      | Bloom and binary fuse filters              |
-| `@nodejs/structures/sketch`      | Distinct-count and Count-Min sketches      |
+| `@nodejs/structures/sketch`      | Distinct counts, key counts, top keys      |
 | `@nodejs/structures/trie`        | Prefix trees and pattern matching          |
 | `@nodejs/structures/weak`        | Weak-valued maps and iterable weak sets    |
 

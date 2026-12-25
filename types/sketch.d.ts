@@ -291,5 +291,65 @@ export class ProgressiveSketch {
   readonly [Symbol.toStringTag]: 'ProgressiveSketch';
 }
 
+export interface TopKOptions {
+  /** The maximum number of keys to store, from `1` to `2 ** 23`. */
+  capacity: number;
+}
+
+/** A key of a `TopK`, whose true count is from `count - error` to `count`. */
+export interface TopKItem<K> {
+  key: K;
+  /** The upper bound of the true count. */
+  count: number;
+  /** How much lower than `count` the true count can be. `0` when it is exact. */
+  error: number;
+}
+
+/**
+ * Finds the most frequent keys of a stream while storing at most `capacity`
+ * keys. Every key whose true count is greater than `total / capacity` is stored.
+ */
+export class TopK<K = unknown> {
+  constructor(options: TopKOptions);
+
+  /** The maximum number of keys that are stored. */
+  readonly capacity: number;
+  /**
+   * The greatest possible error, and the greatest possible count of a key that
+   * is not stored. At most `total / capacity`.
+   */
+  readonly maxError: number;
+  /** The number of keys that are stored. */
+  readonly size: number;
+  /** The sum of all counts that have been added. */
+  readonly total: number;
+
+  /**
+   * Adds `count` to the count of `key`, and returns the sketch.
+   * @param count A finite number that is `0` or greater. Default: `1`.
+   */
+  add(key: K, count?: number): this;
+
+  /** Removes all keys and resets `total` to `0`. */
+  clear(): void;
+
+  /** Returns the item of `key`, or `undefined` when it is not stored. */
+  get(key: K): TopKItem<K> | undefined;
+
+  /**
+   * Adds the counts of `other`, which must have the same `capacity`, and
+   * returns the sketch.
+   */
+  merge(other: TopK<K>): this;
+
+  /**
+   * Returns the `n` keys with the highest counts, or all keys, from the highest
+   * count to the lowest.
+   */
+  top(n?: number): TopKItem<K>[];
+
+  readonly [Symbol.toStringTag]: 'TopK';
+}
+
 // Only the declarations marked `export` above are exports of the module.
 export {};

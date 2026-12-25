@@ -35,6 +35,7 @@ node samples/cache-memoize.mjs
 | [`bitset-ids.mjs`](./bitset-ids.mjs)                                   | `BitSet`                                             | Allocating the lowest free id, and combining audiences          |
 | [`filter-skip-lookups.mjs`](./filter-skip-lookups.mjs)                 | `BloomFilter`, `BinaryFuseFilter`                    | Avoiding slow lookups of absent keys, and sharing a filter      |
 | [`sketch-analytics.mjs`](./sketch-analytics.mjs)                       | `HyperLogLog`, `ProgressiveSketch`, `CountMinSketch` | Weekly distinct visitors from daily sketches, and page views    |
+| [`sketch-hot-clients.mjs`](./sketch-hot-clients.mjs)                   | `TopK`                                               | The busiest clients by requests and bytes, in fixed memory      |
 | [`trie-autocomplete.mjs`](./trie-autocomplete.mjs)                     | `Trie`, `FrozenTrie`                                 | Suggestions by prefix, and the longest matching prefix          |
 | [`trie-router.mjs`](./trie-router.mjs)                                 | `PatternTrie`                                        | URL routing with parameters, by HTTP method                     |
 | [`trie-topics.mjs`](./trie-topics.mjs)                                 | `PatternTrie`                                        | MQTT topic filters and delivering to subscribers                |
