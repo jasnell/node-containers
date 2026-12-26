@@ -6,7 +6,7 @@ import {
   type CountMinSketchUpdate,
   type SketchKey,
   type TopKItem,
-} from '@nodejs/structures/sketch';
+} from '@nodejs/collections/sketch';
 
 const visitors = new HyperLogLog();
 const precise = new HyperLogLog({ precision: 16, seed: 1 });

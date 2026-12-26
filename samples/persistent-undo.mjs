@@ -7,7 +7,7 @@
 // freezes it, which is faster than one set() per change.
 
 import assert from 'node:assert/strict';
-import { PersistentMap } from '@nodejs/structures/persistent';
+import { PersistentMap } from '@nodejs/collections/persistent';
 
 class Document {
   #history = [new PersistentMap()];

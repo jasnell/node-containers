@@ -55,7 +55,7 @@ class ArrayMap {
 }
 
 function main({ impl, op, keys, perKey, n }) {
-  const { MultiMap } = require('@nodejs/structures/multimap');
+  const { MultiMap } = require('@nodejs/collections/multimap');
   const multiMap = impl === 'Map' ? new ArrayMap() : new MultiMap();
   const names = [];
   for (let i = 0; i < keys; i++) names.push(`key${i}`);

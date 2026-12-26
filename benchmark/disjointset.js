@@ -62,7 +62,7 @@ class CompressedArray {
 
 function create(impl, size) {
   const { DisjointSet, KeyedDisjointSet } =
-    require('@nodejs/structures/disjointset');
+    require('@nodejs/collections/disjointset');
   switch (impl) {
     case 'NaiveMap': return new NaiveMap(size);
     case 'CompressedArray': return new CompressedArray(size);

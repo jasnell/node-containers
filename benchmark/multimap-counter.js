@@ -30,7 +30,7 @@ class MapCounter {
 }
 
 function main({ impl, op, size, top, n }) {
-  const { Counter } = require('@nodejs/structures/multimap');
+  const { Counter } = require('@nodejs/collections/multimap');
   const counter = impl === 'Map' ? new MapCounter() : new Counter();
   const keys = [];
   for (let i = 0; i < size; i++) keys.push(`key${i}`);

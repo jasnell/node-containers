@@ -21,7 +21,7 @@ const bench = common.createBenchmark(main, {
 });
 
 function main({ impl, op, weak, capacity, n }) {
-  const Cache = require('@nodejs/structures/cache')[impl];
+  const Cache = require('@nodejs/collections/cache')[impl];
   const cache = new Cache({ capacity, weakCapacity: weak === 'yes' ? capacity : 0 });
   // Twice as many values as fit, all of them alive.
   const count = capacity * 2;

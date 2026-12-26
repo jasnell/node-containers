@@ -132,7 +132,7 @@ class Scan {
 }
 
 function create(impl, keys) {
-  const { Trie, FrozenTrie } = require('@nodejs/structures/trie');
+  const { Trie, FrozenTrie } = require('@nodejs/collections/trie');
   const entries = keys.map((key, i) => [key, i]);
   switch (impl) {
     case 'scan': return new Scan(keys);

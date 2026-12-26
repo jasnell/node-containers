@@ -7,7 +7,7 @@
 // keys are known up front, a BinaryFuseFilter is smaller and faster.
 
 import assert from 'node:assert/strict';
-import { BinaryFuseFilter, BloomFilter } from '@nodejs/structures/filter';
+import { BinaryFuseFilter, BloomFilter } from '@nodejs/collections/filter';
 
 // Usernames that are taken, sized for a 1% false positive rate.
 const taken = new BloomFilter({ expectedItems: 10_000 });

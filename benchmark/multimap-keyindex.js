@@ -41,7 +41,7 @@ class MapIndex {
 }
 
 function main({ impl, op, size, n }) {
-  const { KeyIndex } = require('@nodejs/structures/multimap');
+  const { KeyIndex } = require('@nodejs/collections/multimap');
   const ids = impl === 'Map' ? new MapIndex() : new KeyIndex();
   const keys = [];
   for (let i = 0; i < size; i++) keys.push(`key${i}`);

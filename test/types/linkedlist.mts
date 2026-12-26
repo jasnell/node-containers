@@ -1,5 +1,5 @@
-import { LinkedList } from '@nodejs/structures/linkedlist';
-import type { LinkedListHandle } from '@nodejs/structures/linkedlist';
+import { LinkedList } from '@nodejs/collections/linkedlist';
+import type { LinkedListHandle } from '@nodejs/collections/linkedlist';
 
 const list = new LinkedList<string>();
 const a: LinkedListHandle = list.push('a');

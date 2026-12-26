@@ -6,7 +6,7 @@
 // been idle longest. An array would need indexOf() and splice() instead.
 
 import assert from 'node:assert/strict';
-import { LinkedList } from '@nodejs/structures/linkedlist';
+import { LinkedList } from '@nodejs/collections/linkedlist';
 
 const byLastUse = new LinkedList();
 let clock = 0;

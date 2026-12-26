@@ -1,7 +1,7 @@
 /**
  * Probabilistic sets of keys: Bloom, counting Bloom and binary fuse filters.
  * A filter can report false positives, but never false negatives.
- * @module @nodejs/structures/filter
+ * @module @nodejs/collections/filter
  */
 
 /**

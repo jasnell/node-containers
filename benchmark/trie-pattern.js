@@ -175,7 +175,7 @@ class RegExpList {
 }
 
 function main({ impl, op, patterns, n }) {
-  const { PatternTrie } = require('@nodejs/structures/trie');
+  const { PatternTrie } = require('@nodejs/collections/trie');
   const random = makeRandom();
   const syntax = op === 'matchAll' ? 'mqtt' :
     op === 'regexp' ? digitsSyntax : 'path';

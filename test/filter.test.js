@@ -7,7 +7,7 @@ const {
   BinaryFuseFilter,
   BloomFilter,
   CountingBloomFilter,
-} = require('@nodejs/structures/filter');
+} = require('@nodejs/collections/filter');
 
 // Hashing is deterministic, so every rate measured here is the same on
 // every run; the bounds leave room for the statistical spread anyway.

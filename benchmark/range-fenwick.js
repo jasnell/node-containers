@@ -85,7 +85,7 @@ function prefixArray(size, op, n, random) {
 }
 
 function fenwick(size, op, n, random) {
-  const { FenwickTree } = require('@nodejs/structures/range');
+  const { FenwickTree } = require('@nodejs/collections/range');
   const tree = FenwickTree.from(new Float64Array(size).fill(1));
   let total = size;
   let result = 0;

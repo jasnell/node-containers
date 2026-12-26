@@ -6,8 +6,8 @@
 // key, without a hash table for each of them.
 
 import assert from 'node:assert/strict';
-import { BitSet } from '@nodejs/structures/bitset';
-import { KeyIndex } from '@nodejs/structures/multimap';
+import { BitSet } from '@nodejs/collections/bitset';
+import { KeyIndex } from '@nodejs/collections/multimap';
 
 // Group by region: the number of requests and the sum of their durations.
 const requests = [

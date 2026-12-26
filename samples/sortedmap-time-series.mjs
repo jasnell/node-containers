@@ -5,7 +5,7 @@
 // each in O(log n), and removes a whole range of old events at once.
 
 import assert from 'node:assert/strict';
-import { SortedMap } from '@nodejs/structures/sortedmap';
+import { SortedMap } from '@nodejs/collections/sortedmap';
 
 const readings = new SortedMap();
 // A temperature every 10 seconds for an hour, out of order, as they arrive

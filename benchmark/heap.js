@@ -108,7 +108,7 @@ class ArrayHeap {
 
 function getClass(impl) {
   const { PriorityQueue, Float64PriorityQueue } =
-    require('@nodejs/structures/heap');
+    require('@nodejs/collections/heap');
   switch (impl) {
     case 'SortedArray': return SortedArray;
     case 'ArrayHeap': return ArrayHeap;

@@ -1,4 +1,4 @@
-import { CompressedBitSet } from '@nodejs/structures/bitset';
+import { CompressedBitSet } from '@nodejs/collections/bitset';
 
 const online = new CompressedBitSet();
 online.add(3).add(17).add(42);

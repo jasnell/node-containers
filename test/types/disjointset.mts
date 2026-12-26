@@ -1,4 +1,4 @@
-import { DisjointSet, KeyedDisjointSet } from '@nodejs/structures/disjointset';
+import { DisjointSet, KeyedDisjointSet } from '@nodejs/collections/disjointset';
 
 const set = new DisjointSet(4);
 const merged: boolean = set.union(0, 1);

@@ -6,7 +6,7 @@
 // is small for both, and combines them without going through every id.
 
 import assert from 'node:assert/strict';
-import { CompressedBitSet } from '@nodejs/structures/bitset';
+import { CompressedBitSet } from '@nodejs/collections/bitset';
 
 const kDocuments = 1_000_000;
 

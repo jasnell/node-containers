@@ -1,4 +1,4 @@
-import sortedmap = require('@nodejs/structures/sortedmap');
+import sortedmap = require('@nodejs/collections/sortedmap');
 
 const map = new sortedmap.SortedMap<number, string>([[1, 'a'], [2, 'b']]);
 map.set(3, 'c');

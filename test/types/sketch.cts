@@ -1,4 +1,4 @@
-import sketch = require('@nodejs/structures/sketch');
+import sketch = require('@nodejs/collections/sketch');
 
 const hll = new sketch.HyperLogLog({ precision: 10 });
 hll.add('a').add(1);

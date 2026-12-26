@@ -1,4 +1,4 @@
-import { BitSet } from '@nodejs/structures/bitset';
+import { BitSet } from '@nodejs/collections/bitset';
 
 const online = new BitSet();
 online.add(3).add(17).add(42);

@@ -1,7 +1,7 @@
 /**
  * Prefix trees with string keys, and a trie of patterns with wildcards that
  * finds the pattern that matches a path.
- * @module @nodejs/structures/trie
+ * @module @nodejs/collections/trie
  */
 
 /** An iterator of a {@link Trie}, in key order. It is live. */

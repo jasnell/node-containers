@@ -6,7 +6,7 @@
 // counts keys and finds the most common ones with a bounded heap.
 
 import assert from 'node:assert/strict';
-import { BiMap, Counter } from '@nodejs/structures/multimap';
+import { BiMap, Counter } from '@nodejs/collections/multimap';
 
 // Session ids and the users that hold them: one session per user.
 const sessions = new BiMap();

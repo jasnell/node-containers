@@ -6,7 +6,7 @@
 
 import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { LRUCache } from '@nodejs/structures/cache';
+import { LRUCache } from '@nodejs/collections/cache';
 
 let requests = 0;
 async function fetchUser(id) {

@@ -7,7 +7,7 @@ const { inspect } = require('node:util');
 const { setFlagsFromString } = require('node:v8');
 const { runInNewContext } = require('node:vm');
 
-const { LRUCache, SieveCache } = require('@nodejs/structures/cache');
+const { LRUCache, SieveCache } = require('@nodejs/collections/cache');
 
 // Waits synchronously, so that ttl tests do not depend on timers.
 function sleep(ms) {

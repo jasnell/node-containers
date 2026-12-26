@@ -6,7 +6,7 @@
 // the producer can handle, instead of a queue that grows without bound.
 
 import assert from 'node:assert/strict';
-import { RingBuffer } from '@nodejs/structures/ringbuffer';
+import { RingBuffer } from '@nodejs/collections/ringbuffer';
 
 const queue = new RingBuffer({ capacity: 4, overflow: 'throw' });
 

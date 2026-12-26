@@ -3,7 +3,7 @@
 const assert = require('node:assert');
 const { inspect } = require('node:util');
 
-const { LinkedList } = require('@nodejs/structures/linkedlist');
+const { LinkedList } = require('@nodejs/collections/linkedlist');
 
 const invalidHandle = { code: 'ERR_INVALID_ARG_VALUE' };
 

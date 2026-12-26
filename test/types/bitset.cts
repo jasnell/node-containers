@@ -1,4 +1,4 @@
-import bitset = require('@nodejs/structures/bitset');
+import bitset = require('@nodejs/collections/bitset');
 
 const set = new bitset.BitSet(64);
 set.add(1).addRange(10, 20);

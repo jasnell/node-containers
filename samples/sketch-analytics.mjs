@@ -14,7 +14,7 @@ import {
   CountMinSketch,
   HyperLogLog,
   ProgressiveSketch,
-} from '@nodejs/structures/sketch';
+} from '@nodejs/collections/sketch';
 
 // 7 days of 20,000 visitors each, half of whom come back every day.
 const days = [];

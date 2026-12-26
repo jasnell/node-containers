@@ -7,7 +7,7 @@
 // which is smaller and faster to search.
 
 import assert from 'node:assert/strict';
-import { Trie } from '@nodejs/structures/trie';
+import { Trie } from '@nodejs/collections/trie';
 
 const commands = new Trie([
   ['commit', 'Record changes'],

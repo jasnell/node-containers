@@ -4,7 +4,7 @@ const common = require('./common');
 const assert = require('node:assert');
 const { inspect } = require('node:util');
 
-const { PatternTrie } = require('@nodejs/structures/trie');
+const { PatternTrie } = require('@nodejs/collections/trie');
 
 // The prototype of the params that lookup() returns, which is the same object
 // for all of them.

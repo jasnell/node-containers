@@ -3,7 +3,7 @@
 const assert = require('node:assert');
 const { inspect } = require('node:util');
 
-const { BigIntRangeSet, RangeSet } = require('@nodejs/structures/range');
+const { BigIntRangeSet, RangeSet } = require('@nodejs/collections/range');
 
 // A deterministic pseudo-random number generator (mulberry32) that returns
 // integers from 0 to n - 1.

@@ -1,4 +1,4 @@
-import filter = require('@nodejs/structures/filter');
+import filter = require('@nodejs/collections/filter');
 
 const bloom = new filter.BloomFilter({ expectedItems: 10 });
 bloom.add('a');

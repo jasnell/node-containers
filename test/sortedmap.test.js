@@ -6,7 +6,7 @@ const { inspect } = require('node:util');
 const { setFlagsFromString } = require('node:v8');
 const { runInNewContext } = require('node:vm');
 
-const { SortedMap, SortedSet } = require('@nodejs/structures/sortedmap');
+const { SortedMap, SortedSet } = require('@nodejs/collections/sortedmap');
 
 // A deterministic pseudo-random number generator.
 let seed = 12345;

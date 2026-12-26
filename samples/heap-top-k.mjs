@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import {
   Float64PriorityQueue,
   PriorityQueue,
-} from '@nodejs/structures/heap';
+} from '@nodejs/collections/heap';
 
 // The 5 slowest of 100,000 response times.
 const k = 5;

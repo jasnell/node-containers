@@ -3,7 +3,7 @@
 const assert = require('node:assert');
 const { inspect } = require('node:util');
 
-const { Trie, FrozenTrie } = require('@nodejs/structures/trie');
+const { Trie, FrozenTrie } = require('@nodejs/collections/trie');
 
 // Code unit order, as by the default Array.prototype.sort().
 function sorted(keys) {

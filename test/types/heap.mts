@@ -2,7 +2,7 @@ import {
   Float64PriorityQueue,
   IndexedPriorityQueue,
   PriorityQueue,
-} from '@nodejs/structures/heap';
+} from '@nodejs/collections/heap';
 
 // PriorityQueue with natural order.
 const natural = new PriorityQueue();

@@ -9,7 +9,7 @@ const {
   Float64SegmentTree,
   IntervalTree,
   SegmentTree,
-} = require('@nodejs/structures/range');
+} = require('@nodejs/collections/range');
 
 // A deterministic pseudo-random number generator, so that failures can be
 // reproduced.

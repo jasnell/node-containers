@@ -8,7 +8,7 @@ const {
   RingBuffer,
   Float64RingBuffer,
   SlidingWindow,
-} = require('@nodejs/structures/ringbuffer');
+} = require('@nodejs/collections/ringbuffer');
 
 for (const Ring of [RingBuffer, Float64RingBuffer]) {
   const name = Ring.name;

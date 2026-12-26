@@ -18,7 +18,7 @@ const bench = common.createBenchmark(main, {
 
 function create(impl, keys) {
   const { PersistentMap, PersistentSet } =
-    require('@nodejs/structures/persistent');
+    require('@nodejs/collections/persistent');
   const entries = keys.map((key, i) => [key, i]);
   switch (impl) {
     case 'PersistentMap': return PersistentMap.from(entries);

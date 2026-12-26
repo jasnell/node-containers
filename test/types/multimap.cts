@@ -1,4 +1,4 @@
-import multimap = require('@nodejs/structures/multimap');
+import multimap = require('@nodejs/collections/multimap');
 
 const mm = multimap.MultiMap.from<string, number>([['a', 1], ['a', 2]]);
 const values: number[] = mm.get('a');

@@ -21,9 +21,9 @@
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 
-const kChildEnv = 'NODEJS_STRUCTURES_BENCHMARK_CHILD';
+const kChildEnv = 'NODEJS_COLLECTIONS_BENCHMARK_CHILD';
 // When set, every benchmark runs with `n` = 10, to check that it works.
-const smoke = process.env.NODEJS_STRUCTURES_BENCHMARK_SMOKE === '1';
+const smoke = process.env.NODEJS_COLLECTIONS_BENCHMARK_SMOKE === '1';
 
 function parseArgs(argv) {
   const values = { __proto__: null };

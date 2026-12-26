@@ -1,26 +1,26 @@
 # API reference
 
-The `@nodejs/structures/*` modules provide collection data structures that
+The `@nodejs/collections/*` modules provide collection data structures that
 applications commonly implement for themselves. Each structure has its own
 module, loaded from its own subpath, and documented in its own section.
 
-| Module                           | Data structures                            |
-| -------------------------------- | ------------------------------------------ |
-| `@nodejs/structures/ringbuffer`  | Double-ended queues and bounded windows    |
-| `@nodejs/structures/cache`       | LRU and SIEVE caches                       |
-| `@nodejs/structures/range`       | Range sums, interval trees and range sets  |
-| `@nodejs/structures/heap`        | Priority queues                            |
-| `@nodejs/structures/disjointset` | Disjoint sets (union-find)                 |
-| `@nodejs/structures/persistent`  | Persistent (immutable) maps, sets, lists   |
-| `@nodejs/structures/sortedmap`   | Sorted maps and sets                       |
-| `@nodejs/structures/linkedlist`  | Doubly linked lists                        |
-| `@nodejs/structures/pool`        | Object pools                               |
-| `@nodejs/structures/multimap`    | Multimaps, bidirectional maps and counters |
-| `@nodejs/structures/bitset`      | Sets of small integers                     |
-| `@nodejs/structures/filter`      | Bloom and binary fuse filters              |
-| `@nodejs/structures/sketch`      | Distinct counts, key counts, top keys      |
-| `@nodejs/structures/trie`        | Prefix trees and pattern matching          |
-| `@nodejs/structures/weak`        | Weak-valued maps and iterable weak sets    |
+| Module                            | Data structures                            |
+| --------------------------------- | ------------------------------------------ |
+| `@nodejs/collections/ringbuffer`  | Double-ended queues and bounded windows    |
+| `@nodejs/collections/cache`       | LRU and SIEVE caches                       |
+| `@nodejs/collections/range`       | Range sums, interval trees and range sets  |
+| `@nodejs/collections/heap`        | Priority queues                            |
+| `@nodejs/collections/disjointset` | Disjoint sets (union-find)                 |
+| `@nodejs/collections/persistent`  | Persistent (immutable) maps, sets, lists   |
+| `@nodejs/collections/sortedmap`   | Sorted maps and sets                       |
+| `@nodejs/collections/linkedlist`  | Doubly linked lists                        |
+| `@nodejs/collections/pool`        | Object pools                               |
+| `@nodejs/collections/multimap`    | Multimaps, bidirectional maps and counters |
+| `@nodejs/collections/bitset`      | Sets of small integers                     |
+| `@nodejs/collections/filter`      | Bloom and binary fuse filters              |
+| `@nodejs/collections/sketch`      | Distinct counts, key counts, top keys      |
+| `@nodejs/collections/trie`        | Prefix trees and pattern matching          |
+| `@nodejs/collections/weak`        | Weak-valued maps and iterable weak sets    |
 
 The modules follow these conventions:
 
@@ -295,14 +295,14 @@ detect that they were changed.
 
 ## Ring buffers
 
-The `@nodejs/structures/ringbuffer` module provides double-ended queues stored in
-a circular buffer. Adding or removing an item at either end, and reading or
+The `@nodejs/collections/ringbuffer` module provides double-ended queues stored
+in a circular buffer. Adding or removing an item at either end, and reading or
 writing an item by index, take constant time. Use a ring buffer instead of an
 array that is used as a queue, where `array.shift()` takes time proportional
 to the length of the array.
 
 ```mjs
-import { RingBuffer } from '@nodejs/structures/ringbuffer';
+import { RingBuffer } from '@nodejs/collections/ringbuffer';
 
 const queue = new RingBuffer();
 queue.push('a');
@@ -311,7 +311,7 @@ console.log(queue.shift()); // 'a'
 ```
 
 ```cjs
-const { RingBuffer } = require('@nodejs/structures/ringbuffer');
+const { RingBuffer } = require('@nodejs/collections/ringbuffer');
 
 const queue = new RingBuffer();
 queue.push('a');
@@ -324,7 +324,7 @@ adding an item to a full buffer removes the item at the other end, which keeps
 a window of the most recent items:
 
 ```mjs
-import { Float64RingBuffer } from '@nodejs/structures/ringbuffer';
+import { Float64RingBuffer } from '@nodejs/collections/ringbuffer';
 
 const latencies = new Float64RingBuffer({ capacity: 3 });
 for (const ms of [12, 15, 11, 30]) latencies.push(ms);
@@ -332,7 +332,7 @@ console.log(latencies.toArray()); // [ 15, 11, 30 ]
 ```
 
 ```cjs
-const { Float64RingBuffer } = require('@nodejs/structures/ringbuffer');
+const { Float64RingBuffer } = require('@nodejs/collections/ringbuffer');
 
 const latencies = new Float64RingBuffer({ capacity: 3 });
 for (const ms of [12, 15, 11, 30]) latencies.push(ms);
@@ -492,7 +492,7 @@ are only removed when they are pushed out or the window is cleared, so
 `SlidingWindow` to keep the last _n_ samples, events or log lines.
 
 ```mjs
-import { SlidingWindow } from '@nodejs/structures/ringbuffer';
+import { SlidingWindow } from '@nodejs/collections/ringbuffer';
 
 const recent = new SlidingWindow({ capacity: 3 });
 for (const line of ['a', 'b', 'c', 'd']) recent.push(line);
@@ -501,7 +501,7 @@ console.log(recent.at(-1)); // 'd'
 ```
 
 ```cjs
-const { SlidingWindow } = require('@nodejs/structures/ringbuffer');
+const { SlidingWindow } = require('@nodejs/collections/ringbuffer');
 
 const recent = new SlidingWindow({ capacity: 3 });
 for (const line of ['a', 'b', 'c', 'd']) recent.push(line);
@@ -596,7 +596,7 @@ The number of items.
 
 ## Caches
 
-The `@nodejs/structures/cache` module provides maps that hold at most a fixed
+The `@nodejs/collections/cache` module provides maps that hold at most a fixed
 number of entries, or entries up to a fixed total weight. When a cache is full,
 adding an entry first removes (evicts) others. [`LRUCache`][] evicts the least
 recently used entry. [`SieveCache`][] uses the [SIEVE][] algorithm, which often
@@ -604,7 +604,7 @@ keeps more of the entries that are used again, and makes a hit cheaper because
 it does not reorder anything. Both classes have the same methods and options.
 
 ```mjs
-import { LRUCache } from '@nodejs/structures/cache';
+import { LRUCache } from '@nodejs/collections/cache';
 
 const cache = new LRUCache({ capacity: 2 });
 cache.set('a', 1).set('b', 2);
@@ -615,7 +615,7 @@ console.log([...cache.keys()]); // [ 'c', 'a' ]
 ```
 
 ```cjs
-const { LRUCache } = require('@nodejs/structures/cache');
+const { LRUCache } = require('@nodejs/collections/cache');
 
 const cache = new LRUCache({ capacity: 2 });
 cache.set('a', 1).set('b', 2);
@@ -634,7 +634,7 @@ Iteration skips expired entries but does not remove them. A cache in which no
 entry has a `ttl` does not read the clock.
 
 ```mjs
-import { SieveCache } from '@nodejs/structures/cache';
+import { SieveCache } from '@nodejs/collections/cache';
 
 const sessions = new SieveCache({
   capacity: 10_000,
@@ -648,7 +648,7 @@ sessions.set('id2', { user: 'bob' }, { ttl: 5_000 });
 ```
 
 ```cjs
-const { SieveCache } = require('@nodejs/structures/cache');
+const { SieveCache } = require('@nodejs/collections/cache');
 
 const sessions = new SieveCache({
   capacity: 10_000,
@@ -1060,7 +1060,7 @@ value that weighs more than `maxWeight` is not stored.
 
 ## Range queries
 
-The `@nodejs/structures/range` module provides structures that answer questions
+The `@nodejs/collections/range` module provides structures that answer questions
 about ranges of values faster than looping over them:
 
 * [`FenwickTree`][] keeps sums of a sequence of numbers. Changing a number
@@ -1081,7 +1081,7 @@ about ranges of values faster than looping over them:
   [`BigIntRangeSet`][] does the same for bigints.
 
 ```mjs
-import { FenwickTree, IntervalTree } from '@nodejs/structures/range';
+import { FenwickTree, IntervalTree } from '@nodejs/collections/range';
 
 const weights = FenwickTree.from([5, 1, 4]);
 const total = weights.prefixSum(weights.size);
@@ -1097,7 +1097,7 @@ for (const [start, end, name] of bookings.overlapping(11, 13)) {
 ```
 
 ```cjs
-const { FenwickTree, IntervalTree } = require('@nodejs/structures/range');
+const { FenwickTree, IntervalTree } = require('@nodejs/collections/range');
 
 const weights = FenwickTree.from([5, 1, 4]);
 const total = weights.prefixSum(weights.size);
@@ -1259,7 +1259,7 @@ example, use `Math.min` with `Infinity`, or string concatenation with `''`.
 in an inconsistent state.
 
 ```mjs
-import { SegmentTree } from '@nodejs/structures/range';
+import { SegmentTree } from '@nodejs/collections/range';
 
 function gcd(a, b) {
   while (b !== 0) [a, b] = [b, a % b];
@@ -1271,7 +1271,7 @@ console.log(tree.query(1, 4)); // 9
 ```
 
 ```cjs
-const { SegmentTree } = require('@nodejs/structures/range');
+const { SegmentTree } = require('@nodejs/collections/range');
 
 function gcd(a, b) {
   while (b !== 0) [a, b] = [b, a % b];
@@ -1549,7 +1549,7 @@ an integer, methods that take a range throw [`ERR_OUT_OF_RANGE`][]. When they
 are equal, the range is empty.
 
 ```mjs
-import { RangeSet } from '@nodejs/structures/range';
+import { RangeSet } from '@nodejs/collections/range';
 
 // The parts of a file that have been downloaded.
 const received = new RangeSet();
@@ -1562,7 +1562,7 @@ console.log([...received.gaps(0, 400)]); // [ [ 150, 200 ], [ 300, 400 ] ]
 ```
 
 ```cjs
-const { RangeSet } = require('@nodejs/structures/range');
+const { RangeSet } = require('@nodejs/collections/range');
 
 // The parts of a file that have been downloaded.
 const received = new RangeSet();
@@ -1775,7 +1775,7 @@ methods and behavior, but its methods only take and return bigints, except that
 `size` is a number. It can only be combined with another `BigIntRangeSet`.
 
 ```mjs
-import { BigIntRangeSet } from '@nodejs/structures/range';
+import { BigIntRangeSet } from '@nodejs/collections/range';
 
 const networks = new BigIntRangeSet();
 networks.addRange(0x20010db8n << 96n, 0x20010db9n << 96n); // 2001:db8::/32
@@ -1783,7 +1783,7 @@ console.log(networks.has((0x20010db8n << 96n) + 1n)); // true
 ```
 
 ```cjs
-const { BigIntRangeSet } = require('@nodejs/structures/range');
+const { BigIntRangeSet } = require('@nodejs/collections/range');
 
 const networks = new BigIntRangeSet();
 networks.addRange(0x20010db8n << 96n, 0x20010db9n << 96n); // 2001:db8::/32
@@ -1792,7 +1792,7 @@ console.log(networks.has((0x20010db8n << 96n) + 1n)); // true
 
 ## Priority queues
 
-The `@nodejs/structures/heap` module provides priority queues stored in an
+The `@nodejs/collections/heap` module provides priority queues stored in an
 implicit 4-ary heap. `pop()` removes the item that comes first in the order of
 the queue. Adding an item and removing the first item take time proportional
 to the logarithm of the size, and reading the first item takes constant time.
@@ -1800,7 +1800,7 @@ Use a priority queue instead of an array that is kept sorted, where adding an
 item takes time proportional to the length of the array.
 
 ```mjs
-import { PriorityQueue } from '@nodejs/structures/heap';
+import { PriorityQueue } from '@nodejs/collections/heap';
 
 const tasks = new PriorityQueue({
   compare: (a, b) => a.deadline - b.deadline,
@@ -1811,7 +1811,7 @@ console.log(tasks.pop().name); // 'a'
 ```
 
 ```cjs
-const { PriorityQueue } = require('@nodejs/structures/heap');
+const { PriorityQueue } = require('@nodejs/collections/heap');
 
 const tasks = new PriorityQueue({
   compare: (a, b) => a.deadline - b.deadline,
@@ -1825,7 +1825,7 @@ An [`IndexedPriorityQueue`][] holds keys with numeric priorities that can be
 changed while the keys are queued, as in Dijkstra's shortest path algorithm:
 
 ```mjs
-import { IndexedPriorityQueue } from '@nodejs/structures/heap';
+import { IndexedPriorityQueue } from '@nodejs/collections/heap';
 
 const queue = new IndexedPriorityQueue();
 queue.set('a', 5).set('b', 3);
@@ -1835,7 +1835,7 @@ console.log(queue.pop()); // 'a'
 ```
 
 ```cjs
-const { IndexedPriorityQueue } = require('@nodejs/structures/heap');
+const { IndexedPriorityQueue } = require('@nodejs/collections/heap');
 
 const queue = new IndexedPriorityQueue();
 queue.set('a', 5).set('b', 3);
@@ -2134,7 +2134,7 @@ The number of keys.
 
 ## Disjoint sets
 
-The `@nodejs/structures/disjointset` module provides disjoint-set forests, also
+The `@nodejs/collections/disjointset` module provides disjoint-set forests, also
 known as union-find. A disjoint set partitions its elements into sets that
 do not overlap. Merging two sets and finding the set of an element take
 nearly constant amortized time. Use a disjoint set to find connected
@@ -2142,7 +2142,7 @@ components, to detect cycles in a graph, or to group items that are
 transitively equivalent.
 
 ```mjs
-import { DisjointSet } from '@nodejs/structures/disjointset';
+import { DisjointSet } from '@nodejs/collections/disjointset';
 
 const set = new DisjointSet(4);
 set.union(0, 1);
@@ -2153,7 +2153,7 @@ console.log(set.count); // 2
 ```
 
 ```cjs
-const { DisjointSet } = require('@nodejs/structures/disjointset');
+const { DisjointSet } = require('@nodejs/collections/disjointset');
 
 const set = new DisjointSet(4);
 set.union(0, 1);
@@ -2166,7 +2166,7 @@ console.log(set.count); // 2
 A [`KeyedDisjointSet`][] holds any values instead of integers:
 
 ```mjs
-import { KeyedDisjointSet } from '@nodejs/structures/disjointset';
+import { KeyedDisjointSet } from '@nodejs/collections/disjointset';
 
 const accounts = new KeyedDisjointSet();
 accounts.union('alice@example.com', 'alice@example.org');
@@ -2179,7 +2179,7 @@ console.log([...accounts.groups()]);
 ```
 
 ```cjs
-const { KeyedDisjointSet } = require('@nodejs/structures/disjointset');
+const { KeyedDisjointSet } = require('@nodejs/collections/disjointset');
 
 const accounts = new KeyedDisjointSet();
 accounts.union('alice@example.com', 'alice@example.org');
@@ -2338,7 +2338,7 @@ have not been added are added first.
 
 ## Persistent maps, sets and lists
 
-The `@nodejs/structures/persistent` module provides immutable maps, sets and
+The `@nodejs/collections/persistent` module provides immutable maps, sets and
 lists. Instead of changing the map, `set()` and `delete()` return a new map, and
 the original map is left as it was. The new map shares almost all of its
 structure with the original, so an update takes time and memory proportional to
@@ -2348,7 +2348,7 @@ cheap to keep old versions, for example for undo history, for snapshots that
 other code can read safely, or for detecting changes by comparing references.
 
 ```mjs
-import { PersistentMap } from '@nodejs/structures/persistent';
+import { PersistentMap } from '@nodejs/collections/persistent';
 
 const v1 = new PersistentMap([['a', 1]]);
 const v2 = v1.set('b', 2);
@@ -2358,7 +2358,7 @@ console.log(v2.set('b', 2) === v2); // true
 ```
 
 ```cjs
-const { PersistentMap } = require('@nodejs/structures/persistent');
+const { PersistentMap } = require('@nodejs/collections/persistent');
 
 const v1 = new PersistentMap([['a', 1]]);
 const v2 = v1.set('b', 2);
@@ -2379,7 +2379,7 @@ them, so a batch of updates is much faster than the same updates on a
 `PersistentMap`. `freeze()` returns the result as a `PersistentMap`:
 
 ```mjs
-import { PersistentMap } from '@nodejs/structures/persistent';
+import { PersistentMap } from '@nodejs/collections/persistent';
 
 const base = new PersistentMap();
 const builder = base.asMutable();
@@ -2395,7 +2395,7 @@ console.log(updated.size); // 999
 ```
 
 ```cjs
-const { PersistentMap } = require('@nodejs/structures/persistent');
+const { PersistentMap } = require('@nodejs/collections/persistent');
 
 const base = new PersistentMap();
 const builder = base.asMutable();
@@ -2426,7 +2426,7 @@ structure, each version in the undo history of a list of 10,000 items takes one 
 two kilobytes, instead of the 80 kilobytes that a copy of an array takes.
 
 ```mjs
-import { PersistentList } from '@nodejs/structures/persistent';
+import { PersistentList } from '@nodejs/collections/persistent';
 
 const v1 = PersistentList.from(['title', 'text']);
 const v2 = v1.splice(1, 0, 'author', 'date');
@@ -2437,7 +2437,7 @@ console.log(v1.at(1)); // 'text'
 ```
 
 ```cjs
-const { PersistentList } = require('@nodejs/structures/persistent');
+const { PersistentList } = require('@nodejs/collections/persistent');
 
 const v1 = PersistentList.from(['title', 'text']);
 const v2 = v1.splice(1, 0, 'author', 'date');
@@ -2794,7 +2794,7 @@ A mutable set that builds a [`PersistentSet`][]. It has the same methods as
 
 ## Sorted maps and sets
 
-The `@nodejs/structures/sortedmap` module provides a map and a set that keep
+The `@nodejs/collections/sortedmap` module provides a map and a set that keep
 their keys in sorted order. Adding, removing and finding a key take
 logarithmic time, as do finding the nearest key to a given key, the position
 of a key in sorted order (its rank), and the key at a given position.
@@ -2805,7 +2805,7 @@ sorted array that is kept in order with `array.splice()`, which takes time
 proportional to the length of the array.
 
 ```mjs
-import { SortedMap } from '@nodejs/structures/sortedmap';
+import { SortedMap } from '@nodejs/collections/sortedmap';
 
 const prices = new SortedMap([[30, 'c'], [10, 'a'], [20, 'b']]);
 console.log([...prices.keys()]); // [ 10, 20, 30 ]
@@ -2814,7 +2814,7 @@ console.log([...prices.keysBetween(10, 30)]); // [ 10, 20 ]
 ```
 
 ```cjs
-const { SortedMap } = require('@nodejs/structures/sortedmap');
+const { SortedMap } = require('@nodejs/collections/sortedmap');
 
 const prices = new SortedMap([[30, 'c'], [10, 'a'], [20, 'b']]);
 console.log([...prices.keys()]); // [ 10, 20, 30 ]
@@ -2850,7 +2850,7 @@ default ordering, `-0` and `0` are the same key, and `-0` is stored as `0`, as
 {Map} does.
 
 ```mjs
-import { SortedSet } from '@nodejs/structures/sortedmap';
+import { SortedSet } from '@nodejs/collections/sortedmap';
 
 const byLength = new SortedSet(['ccc', 'a', 'bb'], {
   compare: (a, b) => a.length - b.length,
@@ -2859,7 +2859,7 @@ console.log([...byLength]); // [ 'a', 'bb', 'ccc' ]
 ```
 
 ```cjs
-const { SortedSet } = require('@nodejs/structures/sortedmap');
+const { SortedSet } = require('@nodejs/collections/sortedmap');
 
 const byLength = new SortedSet(['ccc', 'a', 'bb'], {
   compare: (a, b) => a.length - b.length,
@@ -3013,7 +3013,7 @@ Calls `callback` for each entry, in ascending order of key.
 * Returns: {Iterator} The keys in the range.
 
 ```mjs
-import { SortedMap } from '@nodejs/structures/sortedmap';
+import { SortedMap } from '@nodejs/collections/sortedmap';
 
 const map = new SortedMap([[1, 'a'], [2, 'b'], [3, 'c'], [4, 'd']]);
 console.log([...map.keysBetween(2, 4)]); // [ 2, 3 ]
@@ -3023,7 +3023,7 @@ console.log([...map.keysBetween(undefined, 3, { order: 'descending' })]);
 ```
 
 ```cjs
-const { SortedMap } = require('@nodejs/structures/sortedmap');
+const { SortedMap } = require('@nodejs/collections/sortedmap');
 
 const map = new SortedMap([[1, 'a'], [2, 'b'], [3, 'c'], [4, 'd']]);
 console.log([...map.keysBetween(2, 4)]); // [ 2, 3 ]
@@ -3208,7 +3208,7 @@ The number of values.
 
 ## Linked lists
 
-The `@nodejs/structures/linkedlist` module provides a doubly linked list.
+The `@nodejs/collections/linkedlist` module provides a doubly linked list.
 Inserting a value returns a _handle_, a number that names the new node.
 Removing a node, moving it to either end, reading or replacing its value, and
 inserting a value next to it, all by handle, take constant time. Use a linked
@@ -3217,7 +3217,7 @@ list instead of an array when items are removed from the middle, where
 instead of a linked list of objects, which allocates an object per node.
 
 ```mjs
-import { LinkedList } from '@nodejs/structures/linkedlist';
+import { LinkedList } from '@nodejs/collections/linkedlist';
 
 const list = new LinkedList();
 const a = list.push('a');
@@ -3229,7 +3229,7 @@ console.log(list.remove(a)); // 'a'
 ```
 
 ```cjs
-const { LinkedList } = require('@nodejs/structures/linkedlist');
+const { LinkedList } = require('@nodejs/collections/linkedlist');
 
 const list = new LinkedList();
 const a = list.push('a');
@@ -3432,7 +3432,7 @@ Adds `value` at the front.
 
 ## Object pools
 
-The `@nodejs/structures/pool` module provides a pool of reusable objects.
+The `@nodejs/collections/pool` module provides a pool of reusable objects.
 `acquire()` takes an idle object from the pool, or creates one when the pool
 is empty, and `release()` resets an object and returns it to the pool. Use a
 pool for objects that are expensive to create, such as large typed arrays.
@@ -3440,7 +3440,7 @@ Small plain objects are usually cheaper to allocate than to pool, because the
 garbage collector handles short-lived objects efficiently.
 
 ```mjs
-import { ObjectPool } from '@nodejs/structures/pool';
+import { ObjectPool } from '@nodejs/collections/pool';
 
 const buffers = new ObjectPool({
   create: () => new Float64Array(4096),
@@ -3454,7 +3454,7 @@ buffers.release(samples);
 ```
 
 ```cjs
-const { ObjectPool } = require('@nodejs/structures/pool');
+const { ObjectPool } = require('@nodejs/collections/pool');
 
 const buffers = new ObjectPool({
   create: () => new Float64Array(4096),
@@ -3471,7 +3471,7 @@ buffers.release(samples);
 when it is disposed of, as at the end of the block of a `using` declaration:
 
 ```mjs
-import { ObjectPool } from '@nodejs/structures/pool';
+import { ObjectPool } from '@nodejs/collections/pool';
 
 const pool = new ObjectPool({ create: () => new Float64Array(4096) });
 {
@@ -3482,7 +3482,7 @@ console.log(pool.size); // 1
 ```
 
 ```cjs
-const { ObjectPool } = require('@nodejs/structures/pool');
+const { ObjectPool } = require('@nodejs/collections/pool');
 
 const pool = new ObjectPool({ create: () => new Float64Array(4096) });
 {
@@ -3586,7 +3586,7 @@ it again does nothing.
 
 ## Multimaps, bidirectional maps and counters
 
-The `@nodejs/structures/multimap` module provides five variations on {Map}:
+The `@nodejs/collections/multimap` module provides five variations on {Map}:
 
 * [`MultiMap`][] maps each key to a list of values, in place of a
   `Map` whose values are arrays.
@@ -3600,7 +3600,7 @@ The `@nodejs/structures/multimap` module provides five variations on {Map}:
   of an integer, in place of a `Map` and an array that are kept in sync.
 
 ```mjs
-import { MultiMap, Counter } from '@nodejs/structures/multimap';
+import { MultiMap, Counter } from '@nodejs/collections/multimap';
 
 const routes = new MultiMap();
 routes.add('GET', '/a').add('GET', '/b').add('POST', '/a');
@@ -3611,7 +3611,7 @@ console.log(words.mostCommon(1)); // [ [ 'the', 2 ] ]
 ```
 
 ```cjs
-const { MultiMap, Counter } = require('@nodejs/structures/multimap');
+const { MultiMap, Counter } = require('@nodejs/collections/multimap');
 
 const routes = new MultiMap();
 routes.add('GET', '/a').add('GET', '/b').add('POST', '/a');
@@ -3763,7 +3763,7 @@ as by `Map`, and values as by `Set`. Adding, finding and removing a value take
 constant time.
 
 ```mjs
-import { SetMultiMap } from '@nodejs/structures/multimap';
+import { SetMultiMap } from '@nodejs/collections/multimap';
 
 const topics = new SetMultiMap();
 topics.add('news', 'alice').add('news', 'bob').add('news', 'alice');
@@ -3779,7 +3779,7 @@ console.log(topics.has('news')); // false
 ```
 
 ```cjs
-const { SetMultiMap } = require('@nodejs/structures/multimap');
+const { SetMultiMap } = require('@nodejs/collections/multimap');
 
 const topics = new SetMultiMap();
 topics.add('news', 'alice').add('news', 'bob').add('news', 'alice');
@@ -4004,7 +4004,7 @@ the size can decrease. A key that is already present keeps its position in
 the iteration order.
 
 ```mjs
-import { BiMap } from '@nodejs/structures/multimap';
+import { BiMap } from '@nodejs/collections/multimap';
 
 const users = BiMap.from([['alice', 1], ['bob', 2]]);
 users.set('carol', 1); // Removes 'alice', whose value was 1.
@@ -4012,7 +4012,7 @@ console.log([...users]); // [ [ 'bob', 2 ], [ 'carol', 1 ] ]
 ```
 
 ```cjs
-const { BiMap } = require('@nodejs/structures/multimap');
+const { BiMap } = require('@nodejs/collections/multimap');
 
 const users = BiMap.from([['alice', 1], ['bob', 2]]);
 users.set('carol', 1); // Removes 'alice', whose value was 1.
@@ -4136,7 +4136,7 @@ always the integers from `0` to `size - 1`. Iteration visits `[key, index]` pair
 in order of index, and follows the rules for `Map` iterators exactly.
 
 ```mjs
-import { KeyIndex } from '@nodejs/structures/multimap';
+import { KeyIndex } from '@nodejs/collections/multimap';
 
 const requests = [['us-east', 12], ['eu-west', 30], ['us-east', 18]];
 const regions = KeyIndex.from(requests.map(([region]) => region));
@@ -4151,7 +4151,7 @@ console.log(sums); // Float64Array(2) [ 30, 30 ]
 ```
 
 ```cjs
-const { KeyIndex } = require('@nodejs/structures/multimap');
+const { KeyIndex } = require('@nodejs/collections/multimap');
 
 const requests = [['us-east', 12], ['eu-west', 30], ['us-east', 18]];
 const regions = KeyIndex.from(requests.map(([region]) => region));
@@ -4235,7 +4235,7 @@ The number of keys, which is also the index that the next new key gets.
 
 ## Bit sets
 
-The `@nodejs/structures/bitset` module provides a set of non-negative integers
+The `@nodejs/collections/bitset` module provides a set of non-negative integers
 stored as bits. Adding, removing and looking up an integer take constant
 time, and the set operations, such as [`bitSet.union()`][], combine 32
 integers at a time. A bit set takes one bit for each integer up to the
@@ -4248,7 +4248,7 @@ When the integers are sparse, or dense only in some places, a
 operations. It can also be serialized.
 
 ```mjs
-import { BitSet } from '@nodejs/structures/bitset';
+import { BitSet } from '@nodejs/collections/bitset';
 
 const online = new BitSet();
 online.add(3).add(17).add(42);
@@ -4259,7 +4259,7 @@ console.log(online.nextSetBit(4)); // 17
 ```
 
 ```cjs
-const { BitSet } = require('@nodejs/structures/bitset');
+const { BitSet } = require('@nodejs/collections/bitset');
 
 const online = new BitSet();
 online.add(3).add(17).add(42);
@@ -4486,7 +4486,7 @@ This makes it suitable for the document IDs in a search index, for the rows that
 a query selects, and for other sets of integers that are not dense everywhere.
 
 ```mjs
-import { CompressedBitSet } from '@nodejs/structures/bitset';
+import { CompressedBitSet } from '@nodejs/collections/bitset';
 
 // The ids of the documents that contain a word.
 const index = new Map([
@@ -4501,7 +4501,7 @@ console.log(CompressedBitSet.fromUint8Array(bytes).has(12)); // true
 ```
 
 ```cjs
-const { CompressedBitSet } = require('@nodejs/structures/bitset');
+const { CompressedBitSet } = require('@nodejs/collections/bitset');
 
 // The ids of the documents that contain a word.
 const index = new Map([
@@ -4580,7 +4580,7 @@ languages can read.
 
 ## Membership filters
 
-The `@nodejs/structures/filter` module provides probabilistic sets of keys.
+The `@nodejs/collections/filter` module provides probabilistic sets of keys.
 A filter answers whether a key is in the set with either "definitely not" or
 "probably": it can report false positives, at a rate that depends on its
 size, but never false negatives. In exchange, it takes a small fixed number
@@ -4601,7 +4601,7 @@ and a [`BinaryFuseFilter`][], which is built from a known set of keys, has
 a `size`.
 
 ```mjs
-import { BloomFilter } from '@nodejs/structures/filter';
+import { BloomFilter } from '@nodejs/collections/filter';
 
 const seen = new BloomFilter({ expectedItems: 1e6, falsePositiveRate: 0.01 });
 seen.add('https://example.com/');
@@ -4610,7 +4610,7 @@ console.log(seen.has('https://example.org/')); // false, probably
 ```
 
 ```cjs
-const { BloomFilter } = require('@nodejs/structures/filter');
+const { BloomFilter } = require('@nodejs/collections/filter');
 
 const seen = new BloomFilter({ expectedItems: 1e6, falsePositiveRate: 0.01 });
 seen.add('https://example.com/');
@@ -4624,7 +4624,7 @@ faster than a Bloom filter. Filters can be serialized with
 and recreated with the static `fromUint8Array()` method:
 
 ```mjs
-import { BinaryFuseFilter } from '@nodejs/structures/filter';
+import { BinaryFuseFilter } from '@nodejs/collections/filter';
 
 const blocked = BinaryFuseFilter.from(['10.0.0.1', '10.0.0.7']);
 const bytes = blocked.toUint8Array();
@@ -4634,7 +4634,7 @@ console.log(copy.has('10.0.0.7')); // true
 ```
 
 ```cjs
-const { BinaryFuseFilter } = require('@nodejs/structures/filter');
+const { BinaryFuseFilter } = require('@nodejs/collections/filter');
 
 const blocked = BinaryFuseFilter.from(['10.0.0.1', '10.0.0.7']);
 const bytes = blocked.toUint8Array();
@@ -4897,7 +4897,7 @@ saturate at 15.
 
 ## Sketches
 
-The `@nodejs/structures/sketch` module provides sketches: fixed-size summaries
+The `@nodejs/collections/sketch` module provides sketches: fixed-size summaries
 of a stream of keys that answer questions about it approximately. A
 [`HyperLogLog`][] and a [`ProgressiveSketch`][] estimate how many distinct keys
 there are, a [`CountMinSketch`][] estimates how often each key occurs, and a
@@ -4909,12 +4909,12 @@ Except for a [`TopK`][], which stores some of the keys and accepts any, sketches
 only use hashes of the keys, and can be serialized to merge those that were
 built in different threads or processes. Their keys are strings, numbers,
 bigints or {ArrayBufferView}s, and are hashed as by the
-[`@nodejs/structures/filter`][] module: numbers are compared with the
+[`@nodejs/collections/filter`][] module: numbers are compared with the
 [SameValueZero][] algorithm, keys of different types are different keys, and any
 other key throws [`ERR_INVALID_ARG_TYPE`][].
 
 ```mjs
-import { CountMinSketch, HyperLogLog } from '@nodejs/structures/sketch';
+import { CountMinSketch, HyperLogLog } from '@nodejs/collections/sketch';
 
 const visitors = new HyperLogLog();
 const hits = new CountMinSketch({ epsilon: 0.001, delta: 0.01 });
@@ -4927,7 +4927,7 @@ console.log(hits.estimate('10.0.0.1')); // 2
 ```
 
 ```cjs
-const { CountMinSketch, HyperLogLog } = require('@nodejs/structures/sketch');
+const { CountMinSketch, HyperLogLog } = require('@nodejs/collections/sketch');
 
 const visitors = new HyperLogLog();
 const hits = new CountMinSketch({ epsilon: 0.001, delta: 0.01 });
@@ -5274,7 +5274,7 @@ with the Space-Saving algorithm of Metwally, Agrawal and El Abbadi. A
 [`Counter`][] finds the most frequent keys by storing every key.
 
 ```mjs
-import { TopK } from '@nodejs/structures/sketch';
+import { TopK } from '@nodejs/collections/sketch';
 
 const hot = new TopK({ capacity: 100 });
 for (let i = 0; i < 10_000; i++) {
@@ -5289,7 +5289,7 @@ for (const { key, count, error } of hot.top(2)) {
 ```
 
 ```cjs
-const { TopK } = require('@nodejs/structures/sketch');
+const { TopK } = require('@nodejs/collections/sketch');
 
 const hot = new TopK({ capacity: 100 });
 for (let i = 0; i < 10_000; i++) {
@@ -5407,7 +5407,7 @@ The sum of all counts that have been added.
 
 ## Tries
 
-The `@nodejs/structures/trie` module provides maps with string keys that can
+The `@nodejs/collections/trie` module provides maps with string keys that can
 find the keys that are prefixes of a string, and the keys that start with a
 prefix. Use a trie for routing tables, longest-prefix matching and
 autocompletion, instead of testing every key with `startsWith()`. It also
@@ -5415,7 +5415,7 @@ provides [`PatternTrie`][], which finds the pattern with wildcards that
 matches a path, such as a URL route or an MQTT topic filter.
 
 ```mjs
-import { Trie } from '@nodejs/structures/trie';
+import { Trie } from '@nodejs/collections/trie';
 
 const routes = new Trie();
 routes.set('/api', 'api');
@@ -5426,7 +5426,7 @@ console.log([...routes.keysWithPrefix('/api')]); // [ '/api', '/api/users' ]
 ```
 
 ```cjs
-const { Trie } = require('@nodejs/structures/trie');
+const { Trie } = require('@nodejs/collections/trie');
 
 const routes = new Trie();
 routes.set('/api', 'api');
@@ -5455,7 +5455,7 @@ A [`FrozenTrie`][] is an immutable trie that is more compact and faster to
 search. Create one with [`trie.freeze()`][] or [`FrozenTrie.from()`][]:
 
 ```mjs
-import { FrozenTrie } from '@nodejs/structures/trie';
+import { FrozenTrie } from '@nodejs/collections/trie';
 
 const words = FrozenTrie.from([['car', 1], ['card', 2], ['care', 3], ['cat', 4]]);
 console.log([...words.keysWithPrefix('car')]); // [ 'car', 'card', 'care' ]
@@ -5463,7 +5463,7 @@ console.log(words.longestPrefixOf('cards')); // 'card'
 ```
 
 ```cjs
-const { FrozenTrie } = require('@nodejs/structures/trie');
+const { FrozenTrie } = require('@nodejs/collections/trie');
 
 const words = FrozenTrie.from([['car', 1], ['card', 2], ['care', 3], ['cat', 4]]);
 console.log([...words.keysWithPrefix('car')]); // [ 'car', 'card', 'care' ]
@@ -5689,7 +5689,7 @@ matches a path. Use it to route URL paths to handlers, or message topics to
 subscribers, instead of testing every pattern or regular expression in turn.
 
 ```mjs
-import { PatternTrie } from '@nodejs/structures/trie';
+import { PatternTrie } from '@nodejs/collections/trie';
 
 const routes = new PatternTrie();
 routes.set('/users', 'list');
@@ -5709,7 +5709,7 @@ console.log(routes.lookup('/static/css/site.css'));
 ```
 
 ```cjs
-const { PatternTrie } = require('@nodejs/structures/trie');
+const { PatternTrie } = require('@nodejs/collections/trie');
 
 const routes = new PatternTrie();
 routes.set('/users', 'list');
@@ -5957,7 +5957,7 @@ does not return an array, [`ERR_INVALID_RETURN_VALUE`][] is thrown, and for a
 token property of the wrong type, [`ERR_INVALID_RETURN_PROPERTY_VALUE`][].
 
 ```mjs
-import { PatternTrie } from '@nodejs/structures/trie';
+import { PatternTrie } from '@nodejs/collections/trie';
 
 // '{name}' matches a segment, and '{name:regex}' one that matches the
 // regular expression.
@@ -5982,7 +5982,7 @@ console.log(routes.match('/users/me')); // 'me'
 ```
 
 ```cjs
-const { PatternTrie } = require('@nodejs/structures/trie');
+const { PatternTrie } = require('@nodejs/collections/trie');
 
 // '{name}' matches a segment, and '{name:regex}' one that matches the
 // regular expression.
@@ -6012,7 +6012,7 @@ parameter with `names` and a `pattern` with a group for each, such as
 
 ## Weak collections
 
-The `@nodejs/structures/weak` module provides a map and a set that do not keep
+The `@nodejs/collections/weak` module provides a map and a set that do not keep
 their values alive. When nothing else refers to a value any more, the garbage
 collector can reclaim it, and its entry is then gone. Unlike a `WeakMap` or a
 `WeakSet`, these collections can be iterated, and a [`WeakValueMap`][] finds
@@ -6020,7 +6020,7 @@ values by any key. Use them to share one object for each ID while it is in use,
 or to find all objects that are still in use.
 
 ```mjs
-import { WeakValueMap } from '@nodejs/structures/weak';
+import { WeakValueMap } from '@nodejs/collections/weak';
 
 const documents = new WeakValueMap();
 
@@ -6039,7 +6039,7 @@ console.log(open('/a.txt') === document); // true
 ```
 
 ```cjs
-const { WeakValueMap } = require('@nodejs/structures/weak');
+const { WeakValueMap } = require('@nodejs/collections/weak');
 
 const documents = new WeakValueMap();
 
@@ -6112,7 +6112,7 @@ As it has no `size`, it can't be passed to the methods of {Set} that take anothe
 set, such as `union()`. Pass a `Set` of its values instead.
 
 ```mjs
-import { IterableWeakSet } from '@nodejs/structures/weak';
+import { IterableWeakSet } from '@nodejs/collections/weak';
 
 const connections = new IterableWeakSet();
 
@@ -6132,7 +6132,7 @@ console.log(connections.has(connection)); // true
 ```
 
 ```cjs
-const { IterableWeakSet } = require('@nodejs/structures/weak');
+const { IterableWeakSet } = require('@nodejs/collections/weak');
 
 const connections = new IterableWeakSet();
 
@@ -6396,7 +6396,7 @@ Throws [`ERR_INVALID_ARG_TYPE`][] when `value` is of another type, and
 [`new RingBuffer()`]: #new-ringbufferoptions
 [`new SlidingWindow()`]: #new-slidingwindowoptions
 [`new SortedMap()`]: #new-sortedmapiterable-options
-[`@nodejs/structures/filter`]: #membership-filters
+[`@nodejs/collections/filter`]: #membership-filters
 [`objectPool.acquire()`]: #objectpoolacquire
 [`objectPool.acquireDisposable()`]: #objectpoolacquiredisposable
 [`objectPool.release()`]: #objectpoolreleaseobject

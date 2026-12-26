@@ -6,7 +6,7 @@
 // a time.
 
 import assert from 'node:assert/strict';
-import { BitSet } from '@nodejs/structures/bitset';
+import { BitSet } from '@nodejs/collections/bitset';
 
 // Allocating the lowest free id, as for file descriptors or worker slots.
 const used = new BitSet();

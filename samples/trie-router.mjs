@@ -9,7 +9,7 @@
 // specific route when none applies.
 
 import assert from 'node:assert/strict';
-import { PatternTrie } from '@nodejs/structures/trie';
+import { PatternTrie } from '@nodejs/collections/trie';
 
 const routes = new PatternTrie();
 const route = (method, pattern, handler) => {

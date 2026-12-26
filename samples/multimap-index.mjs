@@ -8,7 +8,7 @@
 // number of values of the key. Both remove a key when its last value goes.
 
 import assert from 'node:assert/strict';
-import { MultiMap, SetMultiMap } from '@nodejs/structures/multimap';
+import { MultiMap, SetMultiMap } from '@nodejs/collections/multimap';
 
 // Raw header fields, in order, with a repeated name.
 const headers = MultiMap.from([

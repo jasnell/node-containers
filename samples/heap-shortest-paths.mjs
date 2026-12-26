@@ -6,7 +6,7 @@
 // where the node is pushed again.
 
 import assert from 'node:assert/strict';
-import { IndexedPriorityQueue } from '@nodejs/structures/heap';
+import { IndexedPriorityQueue } from '@nodejs/collections/heap';
 
 const roads = {
   home: { cafe: 4, park: 1 },

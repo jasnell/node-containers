@@ -11,7 +11,7 @@ const {
   PersistentMapBuilder,
   PersistentSet,
   PersistentSetBuilder,
-} = require('@nodejs/structures/persistent');
+} = require('@nodejs/collections/persistent');
 
 const sortKey = (a, b) => (String(a) < String(b) ? -1 : 1);
 

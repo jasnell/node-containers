@@ -105,7 +105,7 @@ class LazyArrayHeap {
 function create(impl) {
   if (impl === 'SortedArray') return new SortedArray();
   if (impl === 'LazyArrayHeap') return new LazyArrayHeap();
-  const { IndexedPriorityQueue } = require('@nodejs/structures/heap');
+  const { IndexedPriorityQueue } = require('@nodejs/collections/heap');
   return new IndexedPriorityQueue();
 }
 

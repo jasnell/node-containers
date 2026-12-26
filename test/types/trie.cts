@@ -1,4 +1,4 @@
-import trie = require('@nodejs/structures/trie');
+import trie = require('@nodejs/collections/trie');
 
 const t = new trie.Trie<number>([['a', 1]]);
 t.set('ab', 2);

@@ -6,7 +6,7 @@
 // than testing each subscription.
 
 import assert from 'node:assert/strict';
-import { PatternTrie } from '@nodejs/structures/trie';
+import { PatternTrie } from '@nodejs/collections/trie';
 
 const subscriptions = new PatternTrie(undefined, { syntax: 'mqtt' });
 const subscribe = (filter, client) => {

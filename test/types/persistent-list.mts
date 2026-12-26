@@ -1,7 +1,7 @@
 import {
   PersistentList,
   PersistentListBuilder,
-} from '@nodejs/structures/persistent';
+} from '@nodejs/collections/persistent';
 
 const v1 = PersistentList.from(['a', 'b']);
 const v2: PersistentList<string> = v1.push('c').set(0, 'd').concat(['e']);

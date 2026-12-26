@@ -3,7 +3,7 @@ import {
   BloomFilter,
   CountingBloomFilter,
   type FilterKey,
-} from '@nodejs/structures/filter';
+} from '@nodejs/collections/filter';
 
 const seen = new BloomFilter({ expectedItems: 1e6, falsePositiveRate: 0.01 });
 const explicit = new BloomFilter({ bits: 1024, hashes: 7, seed: 42 });

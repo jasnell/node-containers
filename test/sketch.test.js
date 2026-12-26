@@ -7,7 +7,7 @@ const {
   CountMinSketch,
   HyperLogLog,
   ProgressiveSketch,
-} = require('@nodejs/structures/sketch');
+} = require('@nodejs/collections/sketch');
 
 // A deterministic pseudo-random number generator (mulberry32).
 function random(seed) {

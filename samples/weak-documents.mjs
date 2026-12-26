@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
-import { IterableWeakSet, WeakValueMap } from '@nodejs/structures/weak';
+import { IterableWeakSet, WeakValueMap } from '@nodejs/collections/weak';
 
 const documents = new WeakValueMap();
 let reads = 0;

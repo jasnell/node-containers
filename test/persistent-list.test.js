@@ -7,7 +7,7 @@ const { inspect } = require('node:util');
 const {
   PersistentList,
   PersistentListBuilder,
-} = require('@nodejs/structures/persistent');
+} = require('@nodejs/collections/persistent');
 
 function range(length, start = 0) {
   return Array.from({ length }, (_, i) => start + i);

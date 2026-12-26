@@ -1,4 +1,4 @@
-import disjointset = require('@nodejs/structures/disjointset');
+import disjointset = require('@nodejs/collections/disjointset');
 
 const ds = new disjointset.DisjointSet(3);
 ds.union(0, 2);

@@ -1,4 +1,4 @@
-import heap = require('@nodejs/structures/heap');
+import heap = require('@nodejs/collections/heap');
 
 const q = new heap.PriorityQueue<number>({ compare: (a, b) => b - a });
 q.push(1);

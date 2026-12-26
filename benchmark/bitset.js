@@ -57,7 +57,7 @@ class BooleanArray {
 }
 
 function create(impl, range) {
-  const { BitSet } = require('@nodejs/structures/bitset');
+  const { BitSet } = require('@nodejs/collections/bitset');
   switch (impl) {
     case 'Set': return new Set();
     case 'Uint8Array': return new BooleanArray(range);

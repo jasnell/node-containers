@@ -7,7 +7,7 @@
 // client is only blocked for requests that it has certainly made.
 
 import assert from 'node:assert/strict';
-import { TopK } from '@nodejs/structures/sketch';
+import { TopK } from '@nodejs/collections/sketch';
 
 const kLimit = 5000;
 

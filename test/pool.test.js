@@ -4,7 +4,7 @@ const common = require('./common');
 const assert = require('node:assert');
 const { inspect } = require('node:util');
 
-const { ObjectPool } = require('@nodejs/structures/pool');
+const { ObjectPool } = require('@nodejs/collections/pool');
 
 {
   // acquire() creates objects while the pool is empty, and reuses released

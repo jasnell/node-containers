@@ -7,7 +7,7 @@
 // not their end.
 
 import assert from 'node:assert/strict';
-import { BigIntRangeSet, RangeSet } from '@nodejs/structures/range';
+import { BigIntRangeSet, RangeSet } from '@nodejs/collections/range';
 
 // The chunks of a download of 10,000 bytes arrive out of order, and one of
 // them arrives twice.

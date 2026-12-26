@@ -39,7 +39,7 @@ function resetMedium(object) {
 }
 
 function main({ impl, type, length, live, n }) {
-  const { ObjectPool } = require('@nodejs/structures/pool');
+  const { ObjectPool } = require('@nodejs/collections/pool');
   const isObject = type === 'object';
   const create = isObject ? () => new Medium() : () => new Float64Array(length);
   const reset = isObject ? resetMedium : (array) => array.fill(0);

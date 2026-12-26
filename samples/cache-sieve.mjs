@@ -8,7 +8,7 @@
 // out of a SieveCache.
 
 import assert from 'node:assert/strict';
-import { LRUCache, SieveCache } from '@nodejs/structures/cache';
+import { LRUCache, SieveCache } from '@nodejs/collections/cache';
 
 function run(cache) {
   let hits = 0;

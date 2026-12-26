@@ -20,7 +20,7 @@ function build(impl, keys) {
     BinaryFuseFilter,
     BloomFilter,
     CountingBloomFilter,
-  } = require('@nodejs/structures/filter');
+  } = require('@nodejs/collections/filter');
   const expectedItems = keys.length;
   let filter;
   switch (impl) {

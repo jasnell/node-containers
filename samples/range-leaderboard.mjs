@@ -6,7 +6,7 @@
 // where sorting the scores again after each change would take O(n log n).
 
 import assert from 'node:assert/strict';
-import { FenwickTree } from '@nodejs/structures/range';
+import { FenwickTree } from '@nodejs/collections/range';
 
 const kMaxScore = 1000;
 const counts = new FenwickTree(kMaxScore + 1);

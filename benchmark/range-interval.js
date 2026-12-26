@@ -57,7 +57,7 @@ function main({ impl, op, size, n }) {
     }
     bench.end(n);
   } else {
-    const { IntervalTree } = require('@nodejs/structures/range');
+    const { IntervalTree } = require('@nodejs/collections/range');
     const tree = IntervalTree.from(intervals);
     // The intervals that add-delete can delete, kept in an array so that a
     // random one can be picked.

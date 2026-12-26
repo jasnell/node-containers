@@ -3,7 +3,7 @@
 const assert = require('node:assert');
 const { inspect } = require('node:util');
 
-const { BitSet } = require('@nodejs/structures/bitset');
+const { BitSet } = require('@nodejs/collections/bitset');
 
 // A deterministic pseudo-random number generator (mulberry32).
 function random(seed) {

@@ -10,7 +10,7 @@ const { runInNewContext } = require('node:vm');
 const {
   IterableWeakSet,
   WeakValueMap,
-} = require('@nodejs/structures/weak');
+} = require('@nodejs/collections/weak');
 
 const invalidValues = [undefined, null, 1, 'a', true, 1n];
 

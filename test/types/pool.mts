@@ -1,4 +1,4 @@
-import { ObjectPool, type PooledObject } from '@nodejs/structures/pool';
+import { ObjectPool, type PooledObject } from '@nodejs/collections/pool';
 
 const buffers = new ObjectPool({
   create: () => new Float64Array(4096),

@@ -7,12 +7,12 @@ const {
   BinaryFuseFilter,
   BloomFilter,
   CountingBloomFilter,
-} = require('@nodejs/structures/filter');
+} = require('@nodejs/collections/filter');
 const {
   CountMinSketch,
   HyperLogLog,
   ProgressiveSketch,
-} = require('@nodejs/structures/sketch');
+} = require('@nodejs/collections/sketch');
 
 const secret = Uint8Array.from({ length: 16 }, (_, i) => 0xa0 + i);
 const other = Uint8Array.from(secret);

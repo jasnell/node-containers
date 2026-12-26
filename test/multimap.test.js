@@ -9,7 +9,7 @@ const {
   KeyIndex,
   MultiMap,
   SetMultiMap,
-} = require('@nodejs/structures/multimap');
+} = require('@nodejs/collections/multimap');
 
 let seed = 1;
 function random(n) {

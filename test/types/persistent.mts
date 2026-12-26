@@ -3,7 +3,7 @@ import {
   PersistentMapBuilder,
   PersistentSet,
   PersistentSetBuilder,
-} from '@nodejs/structures/persistent';
+} from '@nodejs/collections/persistent';
 
 const v1 = new PersistentMap([['a', 1]]);
 const v2: PersistentMap<string, number> = v1.set('b', 2);

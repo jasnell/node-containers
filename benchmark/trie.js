@@ -106,7 +106,7 @@ class MapOfMaps {
 }
 
 function create(impl, entries) {
-  const { Trie, FrozenTrie } = require('@nodejs/structures/trie');
+  const { Trie, FrozenTrie } = require('@nodejs/collections/trie');
   switch (impl) {
     case 'Map': return new Map(entries);
     case 'Trie': return new Trie(entries);

@@ -1,4 +1,4 @@
-import { MultiMap, SetMultiMap, BiMap, Counter, KeyIndex } from '@nodejs/structures/multimap';
+import { MultiMap, SetMultiMap, BiMap, Counter, KeyIndex } from '@nodejs/collections/multimap';
 
 const routes = new MultiMap<string, string>();
 routes.add('GET', '/a').add('GET', '/b').add('POST', '/a');

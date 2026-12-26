@@ -56,7 +56,7 @@ class MapCounter {
 }
 
 function main({ impl, op, stream, capacity, n }) {
-  const { TopK } = require('@nodejs/structures/sketch');
+  const { TopK } = require('@nodejs/collections/sketch');
   const counter = impl === 'Map' ? new MapCounter() : new TopK({ capacity });
   let sum = 0;
   if (op === 'add') {

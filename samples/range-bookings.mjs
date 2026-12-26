@@ -6,7 +6,7 @@
 // to 12, as is usual for times.
 
 import assert from 'node:assert/strict';
-import { IntervalTree } from '@nodejs/structures/range';
+import { IntervalTree } from '@nodejs/collections/range';
 
 const hour = (h, m = 0) => h * 60 + m;
 

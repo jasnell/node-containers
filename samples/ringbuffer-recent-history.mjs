@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import {
   Float64RingBuffer,
   SlidingWindow,
-} from '@nodejs/structures/ringbuffer';
+} from '@nodejs/collections/ringbuffer';
 
 // The last 3 log lines, for an error report.
 const lines = new SlidingWindow({ capacity: 3 });

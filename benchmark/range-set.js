@@ -33,7 +33,7 @@ function main({ impl, op, size, n }) {
   const {
     BigIntRangeSet,
     RangeSet,
-  } = require('@nodejs/structures/range');
+  } = require('@nodejs/collections/range');
   const random = makeRandom();
   const span = size * 50;
   const convert = impl === 'BigIntRangeSet' ? BigInt : Number;

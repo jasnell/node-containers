@@ -23,13 +23,13 @@ const bench = common.createBenchmark(main, {
 const impls = {
   'PersistentMap': {
     create(keys) {
-      const { PersistentMap } = require('@nodejs/structures/persistent');
+      const { PersistentMap } = require('@nodejs/collections/persistent');
       return PersistentMap.from(keys.map((key, i) => [key, i]));
     },
     set: (map, key, value) => map.set(key, value),
     delete: (map, key) => map.delete(key),
     build(keys) {
-      const { PersistentMap } = require('@nodejs/structures/persistent');
+      const { PersistentMap } = require('@nodejs/collections/persistent');
       return PersistentMap.from(keys.map((key, i) => [key, i]));
     },
   },

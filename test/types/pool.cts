@@ -1,4 +1,4 @@
-import pool = require('@nodejs/structures/pool');
+import pool = require('@nodejs/collections/pool');
 
 const p = new pool.ObjectPool<Buffer>({
   create: () => Buffer.alloc(1024),

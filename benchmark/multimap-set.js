@@ -56,7 +56,7 @@ class SetMap {
 }
 
 function main({ impl, op, keys, perKey, n }) {
-  const { SetMultiMap } = require('@nodejs/structures/multimap');
+  const { SetMultiMap } = require('@nodejs/collections/multimap');
   const setMultiMap = impl === 'Map' ? new SetMap() : new SetMultiMap();
   const names = [];
   for (let i = 0; i < keys; i++) names.push(`key${i}`);

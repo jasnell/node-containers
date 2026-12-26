@@ -4,7 +4,7 @@ require('./common');
 const assert = require('node:assert');
 const { inspect } = require('node:util');
 
-const { TopK } = require('@nodejs/structures/sketch');
+const { TopK } = require('@nodejs/collections/sketch');
 
 // Pseudorandom numbers from 0 to 1, the same in each run.
 let state = 1;

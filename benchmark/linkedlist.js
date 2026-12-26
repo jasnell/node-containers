@@ -90,7 +90,7 @@ class ObjectList {
 }
 
 function main({ impl, op, size, n }) {
-  const { LinkedList } = require('@nodejs/structures/linkedlist');
+  const { LinkedList } = require('@nodejs/collections/linkedlist');
   const isArray = impl === 'Array';
   const list = isArray ? [] :
     impl === 'ObjectList' ? new ObjectList() : new LinkedList();

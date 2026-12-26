@@ -1,5 +1,5 @@
-import { SortedMap, SortedSet } from '@nodejs/structures/sortedmap';
-import type { SortedRangeOptions } from '@nodejs/structures/sortedmap';
+import { SortedMap, SortedSet } from '@nodejs/collections/sortedmap';
+import type { SortedRangeOptions } from '@nodejs/collections/sortedmap';
 
 const prices = new SortedMap([[30, 'c'], [10, 'a'], [20, 'b']]);
 const keys: number[] = [...prices.keys()];

@@ -6,8 +6,8 @@ import {
   IntervalTree,
   RangeSet,
   SegmentTree,
-} from '@nodejs/structures/range';
-import type { IntervalTreeOptions } from '@nodejs/structures/range';
+} from '@nodejs/collections/range';
+import type { IntervalTreeOptions } from '@nodejs/collections/range';
 
 const weights = FenwickTree.from([5, 1, 4]);
 const total: number = weights.prefixSum(weights.size);

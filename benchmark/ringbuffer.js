@@ -21,7 +21,7 @@ const bench = common.createBenchmark(main, {
 
 function create(impl, capacity, size) {
   const { RingBuffer, Float64RingBuffer, SlidingWindow } =
-    require('@nodejs/structures/ringbuffer');
+    require('@nodejs/collections/ringbuffer');
   switch (impl) {
     case 'Array': return [];
     case 'RingBuffer': return new RingBuffer({ capacity });

@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const { inspect } = require('node:util');
 
 const { DisjointSet, KeyedDisjointSet } =
-  require('@nodejs/structures/disjointset');
+  require('@nodejs/collections/disjointset');
 
 let seed = 7;
 function random() {

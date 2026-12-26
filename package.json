@@ -1,19 +1,18 @@
 {
-  "name": "@nodejs/structures",
+  "name": "@nodejs/collections",
   "version": "0.0.0",
   "description": "Collection data structures for Node.js: ring buffers, caches, heaps, sorted maps, tries, filters and more",
   "license": "MIT",
   "author": "Node.js contributors",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nodejs/structures.git"
+    "url": "git+https://github.com/nodejs/collections.git"
   },
   "bugs": {
-    "url": "https://github.com/nodejs/structures/issues"
+    "url": "https://github.com/nodejs/collections/issues"
   },
-  "homepage": "https://github.com/nodejs/structures#readme",
+  "homepage": "https://github.com/nodejs/collections#readme",
   "keywords": [
-    "structures",
     "collections",
     "data-structures",
     "ring-buffer",

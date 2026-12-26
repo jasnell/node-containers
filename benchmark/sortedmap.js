@@ -76,7 +76,7 @@ class SortedArray {
 }
 
 function create(impl) {
-  const { SortedMap } = require('@nodejs/structures/sortedmap');
+  const { SortedMap } = require('@nodejs/collections/sortedmap');
   switch (impl) {
     case 'SortedMap': return new SortedMap();
     case 'SortedArray': return new SortedArray();

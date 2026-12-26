@@ -1,5 +1,5 @@
-import { LRUCache, SieveCache } from '@nodejs/structures/cache';
-import type { CacheEvictionReason, CacheOptions } from '@nodejs/structures/cache';
+import { LRUCache, SieveCache } from '@nodejs/collections/cache';
+import type { CacheEvictionReason, CacheOptions } from '@nodejs/collections/cache';
 
 const cache = new LRUCache<string, number>({ capacity: 2 });
 cache.set('a', 1).set('b', 2);

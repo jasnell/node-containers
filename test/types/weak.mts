@@ -1,4 +1,4 @@
-import { IterableWeakSet, WeakValueMap } from '@nodejs/structures/weak';
+import { IterableWeakSet, WeakValueMap } from '@nodejs/collections/weak';
 
 class Channel { name = ''; }
 

@@ -7,7 +7,7 @@
 // here to count the islands of a map.
 
 import assert from 'node:assert/strict';
-import { DisjointSet, KeyedDisjointSet } from '@nodejs/structures/disjointset';
+import { DisjointSet, KeyedDisjointSet } from '@nodejs/collections/disjointset';
 
 const accounts = [
   ['ana', 'ana@work.example', 'ana@home.example'],

@@ -53,7 +53,7 @@ function naive(operation, size, n, random) {
 
 function segment(impl, operation, size, n, random) {
   const { SegmentTree, Float64SegmentTree } =
-    require('@nodejs/structures/range');
+    require('@nodejs/collections/range');
   const values = [];
   for (let i = 0; i < size; i++) values.push(random(1000));
   let tree;

@@ -7,7 +7,7 @@
 // end of the block, even when the block throws.
 
 import assert from 'node:assert/strict';
-import { ObjectPool } from '@nodejs/structures/pool';
+import { ObjectPool } from '@nodejs/collections/pool';
 
 let created = 0;
 const buffers = new ObjectPool({

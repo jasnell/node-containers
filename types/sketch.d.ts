@@ -2,11 +2,11 @@
  * Sketches: fixed-size summaries of a stream of keys. A HyperLogLog and a
  * ProgressiveSketch estimate how many distinct keys there are, and a
  * Count-Min sketch estimates how often each key occurs.
- * @module @nodejs/structures/sketch
+ * @module @nodejs/collections/sketch
  */
 
 /**
- * A key of a sketch, hashed as by `@nodejs/structures/filter`. Numbers are
+ * A key of a sketch, hashed as by `@nodejs/collections/filter`. Numbers are
  * compared with SameValueZero, and keys of different types are different
  * keys.
  */

@@ -23,7 +23,7 @@ const bench = common.createBenchmark(main, {
 const impls = {
   PersistentList: {
     create: (items) => {
-      const { PersistentList } = require('@nodejs/structures/persistent');
+      const { PersistentList } = require('@nodejs/collections/persistent');
       return PersistentList.from(items);
     },
     set: (list, i, value) => list.set(i, value),
@@ -33,7 +33,7 @@ const impls = {
     build: (items) => {
       const {
         PersistentListBuilder,
-      } = require('@nodejs/structures/persistent');
+      } = require('@nodejs/collections/persistent');
       const builder = new PersistentListBuilder();
       for (let i = 0; i < items.length; i++) builder.push(items[i]);
       return builder.freeze();

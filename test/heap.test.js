@@ -7,7 +7,7 @@ const {
   Float64PriorityQueue,
   IndexedPriorityQueue,
   PriorityQueue,
-} = require('@nodejs/structures/heap');
+} = require('@nodejs/collections/heap');
 
 let seed = 1;
 function random() {

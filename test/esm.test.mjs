@@ -7,7 +7,7 @@ const { exports } = require('../package.json');
 
 const modules = Object.keys(exports)
   .filter((key) => key !== './package.json')
-  .map((key) => `@nodejs/structures/${key.slice(2)}`);
+  .map((key) => `@nodejs/collections/${key.slice(2)}`);
 
 for (const name of modules) {
   test(`${name}: ESM and CommonJS share a single instance`, async () => {

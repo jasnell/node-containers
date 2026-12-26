@@ -1,4 +1,4 @@
-import linkedlist = require('@nodejs/structures/linkedlist');
+import linkedlist = require('@nodejs/collections/linkedlist');
 
 const list = linkedlist.LinkedList.from(['a', 'b']);
 const h: linkedlist.LinkedListHandle = list.push('c');

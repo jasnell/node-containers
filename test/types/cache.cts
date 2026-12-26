@@ -1,4 +1,4 @@
-import cache = require('@nodejs/structures/cache');
+import cache = require('@nodejs/collections/cache');
 
 const lru = new cache.LRUCache<number, string>({ capacity: 3 });
 lru.set(1, 'one').set(2, 'two');

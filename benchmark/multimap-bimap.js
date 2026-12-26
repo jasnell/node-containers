@@ -39,7 +39,7 @@ class TwoMaps {
 }
 
 function main({ impl, op, size, n }) {
-  const { BiMap } = require('@nodejs/structures/multimap');
+  const { BiMap } = require('@nodejs/collections/multimap');
   const biMap = impl === 'TwoMaps' ? new TwoMaps() : new BiMap();
   const keys = [];
   const values = [];

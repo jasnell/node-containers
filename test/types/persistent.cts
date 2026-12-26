@@ -1,4 +1,4 @@
-import persistent = require('@nodejs/structures/persistent');
+import persistent = require('@nodejs/collections/persistent');
 
 const m = new persistent.PersistentMap<string, number>().set('a', 1);
 const mb: persistent.PersistentMapBuilder<string, number> = m.asMutable();

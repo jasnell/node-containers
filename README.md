@@ -1,4 +1,4 @@
-# @nodejs/structures
+# @nodejs/collections
 
 Collection data structures for Node.js: the queues, caches, heaps, sorted
 maps, tries and filters that applications commonly implement for themselves.
@@ -10,7 +10,7 @@ maps, tries and filters that applications commonly implement for themselves.
 ## Installation
 
 ```sh
-npm install @nodejs/structures
+npm install @nodejs/collections
 ```
 
 Node.js 24.6.0 or later is required.
@@ -20,26 +20,26 @@ Node.js 24.6.0 or later is required.
 Each data structure family is its own module, loaded from a subpath of the
 package:
 
-| Module                           | Data structures                            |
-| -------------------------------- | ------------------------------------------ |
-| `@nodejs/structures/ringbuffer`  | Double-ended queues and bounded windows    |
-| `@nodejs/structures/cache`       | LRU and SIEVE caches                       |
-| `@nodejs/structures/range`       | Range sums, interval trees and range sets  |
-| `@nodejs/structures/heap`        | Priority queues                            |
-| `@nodejs/structures/disjointset` | Disjoint sets (union-find)                 |
-| `@nodejs/structures/persistent`  | Persistent (immutable) maps, sets, lists   |
-| `@nodejs/structures/sortedmap`   | Sorted maps and sets                       |
-| `@nodejs/structures/linkedlist`  | Doubly linked lists                        |
-| `@nodejs/structures/pool`        | Object pools                               |
-| `@nodejs/structures/multimap`    | Multimaps, bidirectional maps and counters |
-| `@nodejs/structures/bitset`      | Sets of small integers                     |
-| `@nodejs/structures/filter`      | Bloom and binary fuse filters              |
-| `@nodejs/structures/sketch`      | Distinct counts, key counts, top keys      |
-| `@nodejs/structures/trie`        | Prefix trees and pattern matching          |
-| `@nodejs/structures/weak`        | Weak-valued maps and iterable weak sets    |
+| Module                            | Data structures                            |
+| --------------------------------- | ------------------------------------------ |
+| `@nodejs/collections/ringbuffer`  | Double-ended queues and bounded windows    |
+| `@nodejs/collections/cache`       | LRU and SIEVE caches                       |
+| `@nodejs/collections/range`       | Range sums, interval trees and range sets  |
+| `@nodejs/collections/heap`        | Priority queues                            |
+| `@nodejs/collections/disjointset` | Disjoint sets (union-find)                 |
+| `@nodejs/collections/persistent`  | Persistent (immutable) maps, sets, lists   |
+| `@nodejs/collections/sortedmap`   | Sorted maps and sets                       |
+| `@nodejs/collections/linkedlist`  | Doubly linked lists                        |
+| `@nodejs/collections/pool`        | Object pools                               |
+| `@nodejs/collections/multimap`    | Multimaps, bidirectional maps and counters |
+| `@nodejs/collections/bitset`      | Sets of small integers                     |
+| `@nodejs/collections/filter`      | Bloom and binary fuse filters              |
+| `@nodejs/collections/sketch`      | Distinct counts, key counts, top keys      |
+| `@nodejs/collections/trie`        | Prefix trees and pattern matching          |
+| `@nodejs/collections/weak`        | Weak-valued maps and iterable weak sets    |
 
 ```cjs
-const { RingBuffer } = require('@nodejs/structures/ringbuffer');
+const { RingBuffer } = require('@nodejs/collections/ringbuffer');
 
 const queue = new RingBuffer();
 queue.push(1);
@@ -48,7 +48,7 @@ console.log(queue.shift()); // 1
 ```
 
 ```mjs
-import { LRUCache } from '@nodejs/structures/cache';
+import { LRUCache } from '@nodejs/collections/cache';
 
 const cache = new LRUCache({ capacity: 2 });
 cache.set('a', 1);

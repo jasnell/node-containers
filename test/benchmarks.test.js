@@ -15,7 +15,7 @@ for (const name of readdirSync(dir)) {
   if (!name.endsWith('.js') || exclude.has(name)) continue;
   test(`benchmark/${name}`, () => {
     const result = spawnSync(process.execPath, [path.join(dir, name)], {
-      env: { ...process.env, NODEJS_STRUCTURES_BENCHMARK_SMOKE: '1' },
+      env: { ...process.env, NODEJS_COLLECTIONS_BENCHMARK_SMOKE: '1' },
       encoding: 'utf8',
     });
     assert.strictEqual(result.stderr, '');

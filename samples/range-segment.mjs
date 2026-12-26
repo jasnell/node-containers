@@ -6,7 +6,7 @@
 // lowest and the highest price, and when it happened, in one query.
 
 import assert from 'node:assert/strict';
-import { Float64SegmentTree, SegmentTree } from '@nodejs/structures/range';
+import { Float64SegmentTree, SegmentTree } from '@nodejs/collections/range';
 
 // One price per minute of a day.
 const prices = Array.from({ length: 1440 },

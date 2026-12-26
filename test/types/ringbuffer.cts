@@ -1,4 +1,4 @@
-import ringbuffer = require('@nodejs/structures/ringbuffer');
+import ringbuffer = require('@nodejs/collections/ringbuffer');
 
 const ring = new ringbuffer.RingBuffer<number>({ capacity: 8 });
 ring.push(1);

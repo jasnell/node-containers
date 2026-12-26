@@ -5,7 +5,7 @@
 // then first(), and matching walks each side from its best price.
 
 import assert from 'node:assert/strict';
-import { SortedMap } from '@nodejs/structures/sortedmap';
+import { SortedMap } from '@nodejs/collections/sortedmap';
 
 const bids = new SortedMap(undefined, { compare: (a, b) => b - a });
 const asks = new SortedMap();

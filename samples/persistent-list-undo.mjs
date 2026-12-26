@@ -5,7 +5,7 @@
 // copies the few nodes that change, wherever in the text that is.
 
 import assert from 'node:assert/strict';
-import { PersistentList } from '@nodejs/structures/persistent';
+import { PersistentList } from '@nodejs/collections/persistent';
 
 class Editor {
   #history;

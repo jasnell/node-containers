@@ -1,5 +1,5 @@
-import { Float64RingBuffer, RingBuffer, SlidingWindow } from '@nodejs/structures/ringbuffer';
-import type { RingBufferOptions } from '@nodejs/structures/ringbuffer';
+import { Float64RingBuffer, RingBuffer, SlidingWindow } from '@nodejs/collections/ringbuffer';
+import type { RingBufferOptions } from '@nodejs/collections/ringbuffer';
 
 const queue = new RingBuffer<string>();
 const n: number = queue.push('a');

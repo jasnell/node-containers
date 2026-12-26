@@ -5,7 +5,7 @@ import {
   type PatternToken,
   type PatternTrieLookupResult,
   type SyntaxFunction,
-} from '@nodejs/structures/trie';
+} from '@nodejs/collections/trie';
 
 // Trie
 const routes = new Trie<string>();

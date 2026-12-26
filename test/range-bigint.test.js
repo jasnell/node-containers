@@ -8,7 +8,7 @@ const { inspect } = require('node:util');
 const {
   BigIntIntervalTree,
   IntervalTree,
-} = require('@nodejs/structures/range');
+} = require('@nodejs/collections/range');
 const { generate, output } =
   require('../scripts/generate-bigint-intervals.js');
 

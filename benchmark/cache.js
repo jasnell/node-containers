@@ -51,7 +51,7 @@ class MapLRU {
 }
 
 function create(impl, capacity) {
-  const { LRUCache, SieveCache } = require('@nodejs/structures/cache');
+  const { LRUCache, SieveCache } = require('@nodejs/collections/cache');
   const weight = { maxWeight: capacity * 4, weigh: () => 4 };
   switch (impl) {
     case 'Map': return new MapLRU(capacity);

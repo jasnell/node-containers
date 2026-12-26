@@ -1,4 +1,4 @@
-import range = require('@nodejs/structures/range');
+import range = require('@nodejs/collections/range');
 
 const fen = range.FenwickTree.from([1, 2, 3]);
 const total: number = fen.prefixSum(fen.size);

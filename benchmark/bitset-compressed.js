@@ -53,7 +53,7 @@ function createItems(data, random) {
 }
 
 function main({ impl, op, data, n }) {
-  const { BitSet, CompressedBitSet } = require('@nodejs/structures/bitset');
+  const { BitSet, CompressedBitSet } = require('@nodejs/collections/bitset');
   const Class = { BitSet, CompressedBitSet, Set }[impl];
   const random = createRandom();
   const items = createItems(data, random);

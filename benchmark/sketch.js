@@ -22,7 +22,7 @@ function main({ impl, op, keys, n }) {
     CountMinSketch,
     HyperLogLog,
     ProgressiveSketch,
-  } = require('@nodejs/structures/sketch');
+  } = require('@nodejs/collections/sketch');
   const strings = [];
   for (let i = 0; i < Math.min(keys, n); i++) strings.push(`item:${i}`);
   const length = strings.length;

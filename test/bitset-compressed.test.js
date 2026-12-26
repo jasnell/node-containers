@@ -4,7 +4,7 @@ require('./common');
 const assert = require('node:assert');
 const { inspect } = require('node:util');
 
-const { BitSet, CompressedBitSet } = require('@nodejs/structures/bitset');
+const { BitSet, CompressedBitSet } = require('@nodejs/collections/bitset');
 
 const max = 2 ** 32 - 1;
 

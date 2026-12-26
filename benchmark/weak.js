@@ -109,7 +109,7 @@ function main({ type, impl, op, n }) {
   const {
     IterableWeakSet,
     WeakValueMap,
-  } = require('@nodejs/structures/weak');
+  } = require('@nodejs/collections/weak');
   const keys = [];
   const values = [];
   for (let i = 0; i < n; i++) {
